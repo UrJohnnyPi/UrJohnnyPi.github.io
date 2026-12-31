@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>HERON-WorldRUA：让机器人在动手之前，先理解自己所处的物理世界 · 李晓龙</title>
+<meta name="description" content="HERON-WorldRUA：让机器人在动手之前，先理解自己所处的物理世界">
+<link rel="canonical" href="https://urjohnnypi.github.io/notes/heron/">
+<link rel="icon" href="../../assets/plane.svg" type="image/svg+xml">
+<script>(()=>{const d=document.documentElement;try{d.dataset.theme=localStorage.getItem('xl-theme')||'light';if((new URLSearchParams(location.search).get('lang')||localStorage.getItem('xl-lang'))==='en')d.lang='en'}catch{}})()</script>
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/site.js"></script>
+</head>
+<body class="reader" id="top" data-title="HERON-WorldRUA: understanding the physical world before acting · Xiaolong Li">
+<a class="skip" href="#main"><span class="zh">跳到正文</span><span class="en" lang="en">Skip to content</span></a>
+<header class="mast">
+ <div class="wrap bar">
+ <a class="brand" aria-label="Blog" href="../../index.html"><img src="../../assets/plane.svg" width="35" height="33" alt=""></a>
+ <nav aria-label="Main"><a href="../../index.html" aria-current="page">Blog</a><a href="../../about/index.html">About</a></nav>
+ <span class="sep"></span>
+ <button type="button" class="language" aria-label="Switch to English" data-aria="切换到中文"><svg class="ico i-globe" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.6"/><ellipse cx="12" cy="12" rx="4.2" ry="9.6"/><path d="M3 12h18"/></svg><span class="zh">English</span><span class="en" lang="en">中文</span></button>
+ <button type="button" class="round theme" aria-label="切换深色模式"><svg class="ico i-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14A9.2 9.2 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg class="ico i-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"/></svg></button>
+ </div>
+ <div class="reading-progress"></div>
+</header>
+<main class="wrap" id="main">
+ <div class="crumb"><a href="../../index.html"><svg class="ico i-back" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg>Blog</a><span>/</span><a href="../../index.html#rua"><span class="zh">6_RUA</span><span class="en" lang="en">6_RUA</span></a></div>
+ <div class="column">
+ <article class="note-heron"><h1><span class="zh">HERON-WorldRUA：让机器人在动手之前，先理解自己所处的物理世界</span><span class="en" lang="en">HERON-WorldRUA: understanding the physical world before acting</span></h1>
+ <div class="meta"><span><span class="zh">李晓龙</span><span class="en" lang="en">Xiaolong Li · Chinese original</span></span><a class="source-link" href="https://my.feishu.cn/docx/GG60dLdhQoOQ6DxVXl3cnGtznhf" target="_blank" rel="noopener noreferrer"><span class="zh">飞书原文</span><span class="en" lang="en">Open in Feishu</span><svg class="ico i-out" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+ <div class="prose source-text" lang="zh-CN"><blockquote><strong>论文</strong>：<a href="https://arxiv.org/abs/2612.29099" target="_blank" rel="noopener noreferrer">HERON-WorldRUA-Preview: Agentic Robots That Understand Their World Instead of Memorizing Tasks</a><br><br><strong>研究团队</strong>：ScalaBot（Noetix Robotics）<br><br><strong>开源项目</strong>：<a href="https://github.com/Noetix-Robotics/HERON-WorldRUA" target="_blank" rel="noopener noreferrer">Noetix-Robotics / HERON-WorldRUA</a><br><br><strong>核心关键词</strong>：具身智能体、显式世界模型、三维几何建模、零样本操作、运动预验证、闭环纠错</blockquote>
+<hr>
+<h2 class="level-2" id="section-1">第一章　整体架构与工作原理</h2>
+<h3 class="level-3" id="section-2">1.1　HERON-WorldRUA 到底是什么？</h3>
+<p>我们先从一个简单的任务开始。</p>
+<p>假设给机器人下达指令：</p>
+<blockquote>将面包片放进吐司机，然后按下吐司机的控制杆。</blockquote>
+<p>对于一个已经具备较强视觉和语言理解能力的大模型来说，理解这个任务并不困难。</p>
+<p>它可以很快规划出以下步骤：</p>
+<ol><li value="1">找到面包片和吐司机。</li><li value="2">抓起面包片。</li><li value="3">将面包片对准吐司机的插槽。</li><li value="4">插入面包片并松开夹爪。</li><li value="5">按下控制杆。</li></ol>
+<p>但当机器人真正执行时，问题就出现了。</p>
+<ul><li>面包片距离机械臂究竟有多远？</li><li>夹爪应该移动到哪个三维坐标？</li><li>面包片被抓起来之后，相对于夹爪偏移了多少？</li><li>插入面包片时，机械臂的腕部会不会撞上吐司机？</li><li>如果面包片在移动过程中滑落，机器人能否立即发现？</li></ul>
+<p>大模型即使完全理解任务，也可能在这些环节失败。</p>
+<p><strong>HERON-WorldRUA 希望解决的核心问题，就是如何将大模型的语义理解与任务规划能力，可靠地转化为物理世界中的精确操作能力。</strong></p>
+<p>它采用了一套非常有意思的技术路线：</p>
+<ul><li>使用冻结的视觉语言模型理解任务、编写程序。</li><li>使用经过标定的 RGB 相机测量三维空间。</li><li>使用代码维护一个显式的三维世界模型。</li><li>在执行动作之前，利用世界模型检查动作是否可行。</li><li>在执行过程中，通过视觉和机器人自身传感信息发现异常并纠错。</li></ul>
+<p>整个过程不需要针对每个新任务重新训练机器人策略。</p>
+<p>WorldRUA 的全称中，RUA 指 <strong>Robot Use Agent，机器人使用智能体</strong>。仓库将其完整名称解释为 World-Grounded Robot Use Agent。</p>
+<p>可以将它理解为一个能够使用机器人、编写程序、测量环境，并验证自身操作方案的具身智能体。</p>
+<hr>
+<h3 class="level-3" id="section-3">1.2　整体系统架构</h3>
+<p>先看论文中最重要的一幅原理图。</p>
+<figure class="fig" style="max-width:2209px"><a class="open-figure" href="fig-1.png" title="放大查看"><img src="fig-1.png" width="2209" height="1158" alt="1.2　整体系统架构 · 图 1" loading="lazy"></a></figure>
+<p><em>图 1　论文 Figure 4。HERON-WorldRUA 整体架构与三阶段物理闭环。</em></p>
+<p>这幅图可以分为上下两个部分。</p>
+<h4 class="level-4" id="section-4">上半部分：机器人如何完成一次操作</h4>
+<p>从左向右，依次经过三个阶段。</p>
+<div class="sheet cols-4" tabindex="0" role="region" aria-label="表 1" style="--mw:725px"><table><colgroup><col style="width:25.0000%"><col style="width:25.0000%"><col style="width:25.0000%"><col style="width:25.0000%"></colgroup><thead><tr><th scope="col" class="left">阶段</th><th scope="col" class="left">英文原名</th><th scope="col" class="left">核心任务</th><th scope="col" class="left">输出</th></tr></thead><tbody><tr><td class="left">第一步</td><td class="left">Write State from RGB</td><td class="left">从 RGB 图像测量物体，建立三维世界状态</td><td class="left">更新后的世界状态</td></tr><tr><td class="left">第二步</td><td class="left">Validate by Zero-Step Dry Run</td><td class="left">在机器人运动之前，检查候选动作</td><td class="left">通过的动作或拒绝原因</td></tr><tr><td class="left">第三步</td><td class="left">Correct Online</td><td class="left">执行动作，测量实际结果并纠错</td><td class="left">新的观测与更新后的世界状态</td></tr></tbody></table></div>
+<h4 class="level-4" id="section-5">下半部分：机器人如何表示自己所处的世界</h4>
+<p>最下方是整个系统的核心。</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="S=(B,G,H)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 1.68em; vertical-align: -0.59em;"></span><span class="mord"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 1.09em;"><span style="top: -3.68em;"><span class="pstrut" style="height: 3.68em;"></span><span class="boxpad"><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal">G</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span><span class="mclose">)</span></span></span></span></span><span style="top: -3.09em;"><span class="pstrut" style="height: 3.68em;"></span><span class="stretchy fbox" style="height: 1.68em; border-style: solid; border-width: 0.04em;"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.59em;"><span></span></span></span></span></span></span></span></span></div>
+<p>其中：</p>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 2" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">符号</th><th scope="col" class="left">名称</th><th scope="col" class="left">表示什么</th></tr></thead><tbody><tr><td class="left"><span class="katex" role="math" aria-label="S"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span></span></span></span></td><td class="left">Explicit Physical State</td><td class="left">当前显式物理世界状态</td></tr><tr><td class="left"><span class="katex" role="math" aria-label="B"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span></span></span></span></td><td class="left">Embodiment</td><td class="left">机器人自身的结构与物理约束</td></tr><tr><td class="left"><span class="katex" role="math" aria-label="G"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal">G</span></span></span></span></td><td class="left">Scene Geometry</td><td class="left">环境中物体的三维几何信息</td></tr><tr><td class="left"><span class="katex" role="math" aria-label="H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span></td><td class="left">Grasped Objects</td><td class="left">机器人当前抓在手中的物体</td></tr></tbody></table></div>
+<p>上方三个阶段都围绕这份世界状态工作。</p>
+<ul><li>Write 负责写入世界状态。</li><li>Validate 负责读取世界状态并检查动作。</li><li>Correct 负责根据实际执行结果修正世界状态。</li></ul>
+<p>因此，<strong>世界状态 </strong><strong><span class="katex" role="math" aria-label="S"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span></span></span></span></strong><strong> 是大模型推理、几何计算和运动控制之间共享的数据基础。</strong></p>
+<hr>
+<h3 class="level-3" id="section-6">1.3　从数据流的角度重新理解整个系统</h3>
+<p>为了更容易理解论文原图，我们将其中的数据流和反馈路径单独展开。</p>
+<figure class="fig" style="max-width:1800px"><a class="open-figure" href="fig-2.png" title="放大查看"><img src="fig-2.png" width="1800" height="892" alt="1.3　从数据流的角度重新理解整个系统 · 图 2" loading="lazy"></a></figure>
+<p><em>图 2　依据论文 Figure 4 和开源代码整理。相机画面取自论文原图。</em></p>
+<p>仍然以向吐司机中放入面包片为例。</p>
+<div class="sheet cols-5" tabindex="0" role="region" aria-label="表 3" style="--mw:860px"><table><colgroup><col style="width:20.0000%"><col style="width:20.0000%"><col style="width:20.0000%"><col style="width:20.0000%"><col style="width:20.0000%"></colgroup><thead><tr><th scope="col" class="left">顺序</th><th scope="col" class="left">模块</th><th scope="col" class="left">输入</th><th scope="col" class="left">处理过程</th><th scope="col" class="left">输出</th></tr></thead><tbody><tr><td class="left">①</td><td class="left">视觉语言模型 VLM</td><td class="left">指令、相机图像、机器人关节状态</td><td class="left">理解任务、确定目标、编写程序</td><td class="left">可执行的 Python 代码</td></tr><tr><td class="left">②</td><td class="left">三维几何测量</td><td class="left">RGB 图像、相机标定参数</td><td class="left">测量面包片和吐司机的位置、尺寸、方向</td><td class="left">场景几何 <span class="katex" role="math" aria-label="G"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal">G</span></span></span></span></td></tr><tr><td class="left">③</td><td class="left">动作规划</td><td class="left"><span class="katex" role="math" aria-label="B,G,H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8778em; vertical-align: -0.1944em;"></span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal">G</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span> 和任务目标</td><td class="left">计算机械臂应该移动到哪里、如何抓取</td><td class="left">候选动作 <span class="katex" role="math" aria-label="a"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span></td></tr><tr><td class="left">④</td><td class="left">动作预验证</td><td class="left"><span class="katex" role="math" aria-label="S=(B,G,H)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal">G</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span><span class="mclose">)</span></span></span></span>、候选动作 <span class="katex" role="math" aria-label="a"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span></td><td class="left">检查可达性、碰撞、运动路径</td><td class="left">通过的动作 <span class="katex" role="math" aria-label="a∗"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7387em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.7387em;"><span style="top: -3.113em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 或错误信息</td></tr><tr><td class="left">⑤</td><td class="left">运动控制</td><td class="left">通过验证的动作 <span class="katex" role="math" aria-label="a∗"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7387em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.7387em;"><span style="top: -3.113em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span></td><td class="left">计算并下发关节运动和夹爪指令</td><td class="left">机器人实际运动</td></tr><tr><td class="left">⑥</td><td class="left">在线纠错</td><td class="left">新图像、关节反馈、夹爪测量</td><td class="left">判断抓空、滑落、碰撞和位置偏差</td><td class="left">更新后的 <span class="katex" role="math" aria-label="G,H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8778em; vertical-align: -0.1944em;"></span><span class="mord mathnormal">G</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span></td></tr><tr><td class="left">⑦</td><td class="left">下一轮规划</td><td class="left">最新观测和执行结果</td><td class="left">继续当前任务或调整操作方案</td><td class="left">下一段候选动作</td></tr></tbody></table></div>
+<p>这里有两条特别重要的反馈路径。</p>
+<h4 class="level-4" id="section-7">路径一：执行前发现问题</h4>
+<p>例如，系统计算出：</p>
+<blockquote>如果按照当前姿态移动，机械臂的第六根连杆将撞上吐司机。</blockquote>
+<p>此时机器人还没有运动。</p>
+<p>系统可以直接调整机械臂的姿态，重新检查新的运动方案。</p>
+<h4 class="level-4" id="section-8">路径二：执行后发现问题</h4>
+<p>例如，机器人已经抓取了面包片，但腕部相机发现面包片在移动过程中滑落。</p>
+<p>此时系统需要：</p>
+<ol><li value="1">中止后续运动。</li><li value="2">清除手中仍然持有面包片的错误记录。</li><li value="3">重新测量面包片的位置。</li><li value="4">重新规划抓取。</li></ol>
+<p>第一条路径负责<strong>避免可以提前发现的错误</strong>，第二条路径负责<strong>处理实际执行过程中出现的意外</strong>。</p>
+<p>这两条路径共同构成了 WorldRUA 最重要的物理闭环。</p>
+<hr>
+<h2 class="level-2" id="section-9">第二章　为什么要这样设计？现有机器人智能体的问题在哪里？</h2>
+<p>在深入介绍具体模块之前，有必要理解作者为什么选择这种架构。</p>
+<h3 class="level-3" id="section-10">2.1　现有机器人主要依靠什么完成任务？</h3>
+<p>当前有三种比较典型的技术路线。</p>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 4" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">技术路线</th><th scope="col" class="left">核心思想</th><th scope="col" class="left">代表性方法</th></tr></thead><tbody><tr><td class="left">VLA</td><td class="left">从图像、语言、机器人状态直接预测动作</td><td class="left">π0、π0.5、PhysBrain-1.5-VLA</td></tr><tr><td class="left">WAM</td><td class="left">联合学习未来世界变化和机器人动作</td><td class="left">DreamZero 等</td></tr><tr><td class="left">Robot Use Agent</td><td class="left">大模型理解任务，并调用机器人操作接口</td><td class="left">Code as Policies、PyRUA、WorldRUA</td></tr></tbody></table></div>
+<p>前两种路线主要通过训练，将操作能力保存在神经网络参数中。</p>
+<p>第三种路线则允许大模型在运行过程中编写代码、使用工具和规划操作。</p>
+<p>例如，一个传统的代码生成式机器人智能体，可能会生成下面这样的程序。</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>找到面包片()
+移动到面包片上方()
+闭合夹爪()
+移动到吐司机上方()
+向下插入()
+打开夹爪()</code></pre></div>
+<p>看起来逻辑完全正确。</p>
+<p>但这里有一个非常重要的问题：</p>
+<p><strong>这段代码描述了机器人准备做什么，却没有充分描述机器人正在面对一个怎样的物理世界。</strong></p>
+<p>例如，它没有明确回答：</p>
+<ul><li>面包片的实际厚度是多少？</li><li>夹爪闭合之后是否真的抓到了面包？</li><li>机器人抓住面包后，整体占据的空间有多大？</li><li>移动过程中是否会与其他物体发生碰撞？</li></ul>
+<p>为了提高成功率，一些系统会为不同任务预先保存专门的操作程序、抓取高度、夹爪宽度或者历史经验。</p>
+<p>这能够提升已知任务的表现，但当物体尺寸、摆放位置或者机器人结构发生变化时，这些经验就可能失效。</p>
+<hr>
+<h3 class="level-3" id="section-11">2.2　机器人失败的主要原因，究竟是推理还是执行？</h3>
+<p>作者首先对已有机器人智能体进行了系统性的失败分析。</p>
+<figure class="fig" style="max-width:1808px"><a class="open-figure" href="fig-3.png" title="放大查看"><img src="fig-3.png" width="1808" height="606" alt="2.2　机器人失败的主要原因，究竟是推理还是执行？ · 图 3" loading="lazy"></a></figure>
+<p><em>图 3　论文 Figure 2。已有智能体在 RoboDojo 上的失败原因分析。</em></p>
+<p>这幅图非常值得仔细阅读。</p>
+<h4 class="level-4" id="section-12">左图（a）：任务越长，就越容易失败吗？</h4>
+<p>横轴表示完成任务所需要的操作步数，纵轴表示平均成功率。</p>
+<ul><li>灰色点代表普通操作任务。</li><li>橙色点代表需要零件配合、精确插入的任务。</li></ul>
+<p>作者发现，在这组任务中，任务长度与成功率的等级相关系数只有：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="ρ=−0.05"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.625em; vertical-align: -0.1944em;"></span><span class="mord mathnormal">ρ</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.7278em; vertical-align: -0.0833em;"></span><span class="mord">−</span><span class="mord">0.05</span></span></span></span></div>
+<p>相关性很弱。</p>
+<p>相反，那些需要精确对齐、插入、装配的任务，成功率普遍较低。</p>
+<p>例如：</p>
+<ul><li>将钥匙插入锁孔。</li><li>将插头插入插座。</li><li>将试管放进试管架。</li><li>将硬币投入狭窄的投币口。</li></ul>
+<p>这些任务可能只包含几个操作步骤，却需要非常准确的空间定位和接触控制。</p>
+<h4 class="level-4" id="section-13">中图（b）：精密装配带来了多大的性能下降？</h4>
+<p>作者统计了五个已有智能体的平均表现。</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 5" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">任务类型</th><th scope="col" class="right">平均成功率</th></tr></thead><tbody><tr><td class="left">普通操作任务</td><td class="right">55.8%</td></tr><tr><td class="left">精确配合与装配任务</td><td class="right">14.9%</td></tr><tr><td class="left">成功率下降</td><td class="right">40.9 个百分点</td></tr></tbody></table></div>
+<p>这说明，对于这些智能体来说，理解一个复杂任务有时比准确地插入一个简单零件更加容易。</p>
+<h4 class="level-4" id="section-14">右图（c）：160 次失败，具体失败在哪里？</h4>
+<p>作者进一步分析了四个智能体的 160 条失败轨迹。</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 6" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">失败原因</th><th scope="col" class="right">占比</th></tr></thead><tbody><tr><td class="left">物体对齐、配合或放置失败</td><td class="right">44%</td></tr><tr><td class="left">抓取失败</td><td class="right">24%</td></tr><tr><td class="left">意外碰撞</td><td class="right">8%</td></tr><tr><td class="left">运动停滞等物理执行问题</td><td class="right">8%</td></tr><tr><td class="left">高层任务规划错误</td><td class="right">11%</td></tr><tr><td class="left">其他或无法明确归因</td><td class="right">约 6%</td></tr></tbody></table></div>
+<p>其中，约 <strong>84% 的失败发生在物理执行阶段</strong>。</p>
+<p>需要注意，这是作者对特定基准和已有智能体的统计结果，不能直接推广到所有机器人系统。</p>
+<p>但它非常清晰地解释了 WorldRUA 的设计动机。</p>
+<blockquote>大模型已经能够规划很多机器人任务，进一步提升成功率的重要方向，是让模型能够准确测量环境、验证动作，并及时发现执行偏差。</blockquote>
+<hr>
+<h2 class="level-2" id="section-15">第三章　核心创新：用代码建立显式世界模型</h2>
+<p>这是理解 HERON-WorldRUA 最重要的一章。</p>
+<h3 class="level-3" id="section-16">3.1　什么是 Code-as-World？</h3>
+<p>在此前讲过的 Dreamer 4、DINO-WM、V-JEPA 2-AC 等模型中，世界状态通常通过神经网络进行编码。</p>
+<p>例如：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="zt=E(ot)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.5806em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.044em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord mathnormal" style="margin-right: 0.0576em;">E</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">o</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></div>
+<p>表示通过编码器 <span class="katex" role="math" aria-label="E"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0576em;">E</span></span></span></span>，将当前观测 <span class="katex" role="math" aria-label="ot"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.5806em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal">o</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span></span></span></span> 转换为一个潜在表示 <span class="katex" role="math" aria-label="zt"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.5806em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.044em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span></span></span></span>。</p>
+<p>随后，世界动力学模型可以根据当前表示和动作预测未来：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="z^t+1=F(zt,at)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.9028em; vertical-align: -0.2083em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.6944em;"><span style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="mord mathnormal" style="margin-right: 0.044em;">z</span></span><span style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="accent-body" style="left: -0.1944em;"><span class="mord">^</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: -0.044em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2083em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord mathnormal" style="margin-right: 0.1389em;">F</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.044em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></div>
+<p>这里的世界知识主要存在于神经网络参数和潜在特征中。</p>
+<p>WorldRUA 采用了另一种表示方法，作者在仓库中称其为 <strong>Code-as-World</strong>。</p>
+<p>它将机器人和环境直接表示为可读取、可修改、具有实际物理单位的数据结构。</p>
+<p>例如：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>吐司机
+    中心位置 = (0.42, 0.18, 0.85) m
+    长宽高   = (0.19, 0.26, 0.17) m
+    朝向     = 15°
+
+面包片
+    长宽高   = (0.12, 0.014, 0.12) m
+    当前状态 = 被右手抓住
+    抓取偏移 = 8 mm</code></pre></div>
+<p>以上坐标和偏移为教学示例，尺寸参考论文原图。</p>
+<p>当系统知道这些信息后，就可以直接进行数学和几何计算。</p>
+<p>例如：</p>
+<ul><li>计算机械臂与吐司机之间的距离。</li><li>计算面包片应该移动到哪个位置。</li><li>判断当前抓取姿态是否能够完成插入。</li><li>判断机械臂运动过程中是否会发生碰撞。</li></ul>
+<p>这就是显式世界模型的意义。</p>
+<hr>
+<h3 class="level-3" id="section-17">3.2　世界模型中的三个组成部分</h3>
+<p>回到论文图 4 最下方。</p>
+<figure class="fig" style="max-width:2443px"><a class="open-figure" href="fig-4.png" title="放大查看"><img src="fig-4.png" width="2443" height="313" alt="3.2　世界模型中的三个组成部分 · 图 4" loading="lazy"></a></figure>
+<p><em>图 4　论文 Figure 4 局部。分别展示机器人本体、场景几何和手持物体。</em></p>
+<p>世界状态由三个部分构成：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="S=(B,G,H)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 1.68em; vertical-align: -0.59em;"></span><span class="mord"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 1.09em;"><span style="top: -3.68em;"><span class="pstrut" style="height: 3.68em;"></span><span class="boxpad"><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal">G</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span><span class="mclose">)</span></span></span></span></span><span style="top: -3.09em;"><span class="pstrut" style="height: 3.68em;"></span><span class="stretchy fbox" style="height: 1.68em; border-style: solid; border-width: 0.04em;"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.59em;"><span></span></span></span></span></span></span></span></span></div>
+<p>下面分别讲解。</p>
+<hr>
+<h3 class="level-3" id="section-18">3.3　B：机器人自身的物理模型</h3>
+<p><strong>B（Embodiment）描述机器人自己的身体。</strong></p>
+<p>它需要告诉系统：</p>
+<ul><li>机器人有几条机械臂。</li><li>每条机械臂有多少个关节。</li><li>每根连杆有多长。</li><li>每个关节可以旋转多少度。</li><li>夹爪能够张开多大。</li><li>相机安装在哪里。</li><li>机械臂的哪些部位可能发生碰撞。</li></ul>
+<p>这些信息通常来自机器人的 URDF 文件、机械结构参数以及相机标定结果。</p>
+<h4 class="level-4" id="section-19">① URDF 是什么？</h4>
+<p>URDF 可以理解为机器人的数字结构说明书。</p>
+<p>例如：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>机器人底座
+  └── 关节1
+       └── 连杆1
+            └── 关节2
+                 └── 连杆2
+                      └── ……
+                           └── 夹爪</code></pre></div>
+<p>当系统知道每根连杆的长度、关节连接方式和当前关节角度时，就能够计算出夹爪在三维空间中的位置。</p>
+<p>这种计算称为<strong>正向运动学（Forward Kinematics，FK）</strong>。</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="qFK(p,R)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 1.2948em; vertical-align: -0.1944em;"></span><span class="mord mathnormal" style="margin-right: 0.0359em;">q</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel x-arrow"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 1.1003em;"><span style="top: -3.322em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight x-arrow-pad"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right: 0.1389em;">F</span><span class="mord mathnormal mtight" style="margin-right: 0.0715em;">K</span></span></span></span><span class="svg-align" style="top: -2.689em;"><span class="pstrut" style="height: 2.7em;"></span><span class="hide-tail" style="height: 0.522em; min-width: 1.469em;"><svg width="400em" height="0.522em" viewBox="0 0 400000 522" preserveAspectRatio="xMaxYMin slice"><path d="M0 241v40h399891c-47.3 35.3-84 78-110 128
+-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20
+ 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7
+ 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85
+-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5
+-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67
+ 151.7 139 205zm0 0v40h399900v-40z"></path></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.011em;"><span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">p</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal" style="margin-right: 0.0077em;">R</span><span class="mclose">)</span></span></span></span></div>
+<p>其中：</p>
+<ul><li><span class="katex" role="math" aria-label="q"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.625em; vertical-align: -0.1944em;"></span><span class="mord mathnormal" style="margin-right: 0.0359em;">q</span></span></span></span> 表示所有关节的角度。</li><li><span class="katex" role="math" aria-label="p"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.625em; vertical-align: -0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span> 表示夹爪的位置。</li><li><span class="katex" role="math" aria-label="R"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0077em;">R</span></span></span></span> 表示夹爪的朝向。</li></ul>
+<p>反过来，如果已经知道希望夹爪到达的位置和朝向，就可以计算机械臂各关节应该如何转动。</p>
+<p>这种计算称为<strong>逆向运动学（Inverse Kinematics，IK）</strong>。</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="(p,R)IKq"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 1.3503em; vertical-align: -0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">p</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal" style="margin-right: 0.0077em;">R</span><span class="mclose">)</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel x-arrow"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 1.1003em;"><span style="top: -3.322em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight x-arrow-pad"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right: 0.0785em;">I</span><span class="mord mathnormal mtight" style="margin-right: 0.0715em;">K</span></span></span></span><span class="svg-align" style="top: -2.689em;"><span class="pstrut" style="height: 2.7em;"></span><span class="hide-tail" style="height: 0.522em; min-width: 1.469em;"><svg width="400em" height="0.522em" viewBox="0 0 400000 522" preserveAspectRatio="xMaxYMin slice"><path d="M0 241v40h399891c-47.3 35.3-84 78-110 128
+-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20
+ 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7
+ 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85
+-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5
+-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67
+ 151.7 139 205zm0 0v40h399900v-40z"></path></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.011em;"><span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.625em; vertical-align: -0.1944em;"></span><span class="mord mathnormal" style="margin-right: 0.0359em;">q</span></span></span></span></div>
+<p>后续世界模型进行动作预验证时，就会用到这些计算。</p>
+<h4 class="level-4" id="section-20">② 为什么机械臂周围有很多圆球？</h4>
+<p>观察图 4 左侧，可以看到机械臂外部覆盖着大量半透明球体。</p>
+<p>这就是<strong>碰撞球（Collision Spheres）</strong>。</p>
+<p>论文中的机器人每条机械臂使用了 72 个碰撞球近似描述机械结构。</p>
+<p>如果直接使用复杂的机械臂三维网格计算碰撞，计算成本较高。</p>
+<p>使用球体近似后，很多碰撞问题可以转化为简单的距离计算。</p>
+<p>例如，两个球体之间的表面距离为：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="d=∥c1−c2∥−(r1+r2)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6944em;"></span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord">∥</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mord">∥</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: -0.0278em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: -0.0278em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></div>
+<p>其中 <span class="katex" role="math" aria-label="c1,c2"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.625em; vertical-align: -0.1944em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span></span></span></span> 是两个球心，<span class="katex" role="math" aria-label="r1,r2"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.625em; vertical-align: -0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: -0.0278em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: -0.0278em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span></span></span></span> 是两个球的半径。</p>
+<p>假设：</p>
+<ul><li>两个球心之间的距离为 100 mm。</li><li>第一个球的半径为 40 mm。</li><li>第二个球的半径为 35 mm。</li></ul>
+<p>那么：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="d=100−40−35=25 mm"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6944em;"></span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.7278em; vertical-align: -0.0833em;"></span><span class="mord">100</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.7278em; vertical-align: -0.0833em;"></span><span class="mord">40</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">35</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">25</span><span class="mord text"><span class="mord"> mm</span></span></span></span></span></div>
+<p>说明两个球体表面之间还有 25 mm 的间隙。</p>
+<p>通过大量这样的计算，就可以快速判断两条机械臂是否会发生碰撞。</p>
+<hr>
+<h3 class="level-3" id="section-21">3.4　G：外部环境的三维几何模型</h3>
+<p><strong>G（Scene Geometry）描述机器人周围的物体。</strong></p>
+<p>例如：</p>
+<ul><li>桌面上的杯子。</li><li>水果盘。</li><li>吐司机。</li><li>面包片。</li><li>插座。</li><li>试管架。</li></ul>
+<p>WorldRUA 使用带方向的三维包围盒、直立圆柱体等简单几何结构来描述这些物体。</p>
+<p>以论文图中的吐司机为例，系统将其近似为一个三维长方体。</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 7" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">属性</th><th scope="col" class="left">含义</th></tr></thead><tbody><tr><td class="left">Name</td><td class="left">物体名称</td></tr><tr><td class="left">Center</td><td class="left">物体中心的三维坐标</td></tr><tr><td class="left">Size</td><td class="left">长、宽、高</td></tr><tr><td class="left">Yaw</td><td class="left">物体在水平方向的旋转角度</td></tr><tr><td class="left">Shape</td><td class="left">几何形状，例如长方体或圆柱体</td></tr></tbody></table></div>
+<p>在开源代码中，物体可以通过下面的接口注册到世界状态中。</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>scene.add(
+    name=&quot;toaster&quot;,
+    center=[0.42, 0.18, 0.85],
+    size=[0.19, 0.26, 0.17],
+    yaw_deg=15
+)</code></pre></div>
+<p>这里使用教学示例坐标，单位为米。</p>
+<p>完成注册后，运动控制模块就能够读取吐司机的位置和尺寸，并在规划机械臂运动时考虑这个障碍物。</p>
+<p>这也是 WorldRUA 与单纯保存文字描述之间非常重要的区别。</p>
+<p>“桌上有一个吐司机”这句话可以帮助大模型理解环境。</p>
+<p>而一个带有中心坐标、尺寸和朝向的三维包围盒，可以直接参与碰撞计算并阻止不合理的运动。</p>
+<hr>
+<h3 class="level-3" id="section-22">3.5　H：机器人抓在手中的物体</h3>
+<p><strong>H（Grasped Objects）描述已经被机器人抓住、会跟随机械臂一起运动的物体。</strong></p>
+<p>这是整个架构中非常关键、也很容易被忽视的部分。</p>
+<p>假设机器人空手通过一个狭窄区域，完全没有问题。</p>
+<p>但如果它手中拿着一根长 30 cm 的棍子，即便机械臂本身没有碰撞，棍子的另一端也可能撞上旁边的杯子。</p>
+<p>因此，运动规划必须同时考虑机器人和手中的物体。</p>
+<h4 class="level-4" id="section-23">抓取前后，物体的表示方式发生了什么变化？</h4>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 8" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">时刻</th><th scope="col" class="left">场景几何 <span class="katex" role="math" aria-label="G"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal">G</span></span></span></span></th><th scope="col" class="left">手持物体 <span class="katex" role="math" aria-label="H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span></th></tr></thead><tbody><tr><td class="left">初始状态</td><td class="left">吐司机、面包片</td><td class="left">空</td></tr><tr><td class="left">抓取面包片成功</td><td class="left">吐司机</td><td class="left">面包片</td></tr><tr><td class="left">搬运面包片</td><td class="left">吐司机</td><td class="left">随夹爪运动的面包片</td></tr><tr><td class="left">松开面包片</td><td class="left">吐司机、已放置的面包片</td><td class="left">空</td></tr></tbody></table></div>
+<p>这种转换在代码中通过以下接口完成。</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>scene.hold(...)</code></pre></div>
+<p>表示将确认抓住的物体注册到手中。</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>scene.release(...)</code></pre></div>
+<p>表示将已经释放的物体重新注册到环境中。</p>
+<p>如果发生意外滑落，则需要清除错误的手持记录，并根据新图像重新定位物体。</p>
+<h4 class="level-4" id="section-24">为什么 H 需要使用夹爪坐标系？</h4>
+<p>在 <span class="katex" role="math" aria-label="G"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal">G</span></span></span></span> 中，物体的位置通常使用世界坐标系表示。</p>
+<p>例如，杯子相对于桌面原点的位置。</p>
+<p>而在 <span class="katex" role="math" aria-label="H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span> 中，物体需要使用夹爪坐标系表示。</p>
+<p>例如，面包片中心相对于夹爪中心向右偏移了 8 mm。</p>
+<p>只要两者之间的相对位置没有发生变化，就可以根据夹爪的运动计算面包片的位置。</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="pobject=pgripper+Rgripperr"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7167em; vertical-align: -0.2861em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3361em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">object</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.8694em; vertical-align: -0.2861em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3175em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">gripper</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.9694em; vertical-align: -0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0077em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3175em;"><span style="top: -2.55em; margin-left: -0.0077em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">gripper</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2861em;"><span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right: 0.0278em;">r</span></span></span></span></div>
+<p>其中：</p>
+<ul><li><span class="katex" role="math" aria-label="pgripper"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7167em; vertical-align: -0.2861em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3175em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">gripper</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2861em;"><span></span></span></span></span></span></span></span></span></span> 是夹爪在世界坐标系中的位置。</li><li><span class="katex" role="math" aria-label="Rgripper"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.9694em; vertical-align: -0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0077em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3175em;"><span style="top: -2.55em; margin-left: -0.0077em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">gripper</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2861em;"><span></span></span></span></span></span></span></span></span></span> 是夹爪当前的旋转矩阵。</li><li><span class="katex" role="math" aria-label="r"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.4306em;"></span><span class="mord mathnormal" style="margin-right: 0.0278em;">r</span></span></span></span> 是物体相对于夹爪的偏移。</li><li><span class="katex" role="math" aria-label="pobject"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7167em; vertical-align: -0.2861em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3361em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">object</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2861em;"><span></span></span></span></span></span></span></span></span></span> 是物体实际所在的位置。</li></ul>
+<p>这意味着，机器人可以根据手中物体的位置来完成对齐、插入和装配。</p>
+<hr>
+<h3 class="level-3" id="section-25">3.6　这份世界模型会一直保留吗？</h3>
+<p>不会。</p>
+<p>每一个独立任务开始时：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="S0=(B,∅,∅)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8333em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: -0.0576em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord amsrm">∅</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord amsrm">∅</span><span class="mclose">)</span></span></span></span></div>
+<p>也就是说：</p>
+<ul><li><span class="katex" role="math" aria-label="B"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span></span></span></span> 已经存在，因为机器人知道自己的机械结构。</li><li><span class="katex" role="math" aria-label="G"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal">G</span></span></span></span> 为空，因为还没有测量当前环境。</li><li><span class="katex" role="math" aria-label="H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span> 为空，因为还没有抓取物体。</li></ul>
+<p>任务执行过程中，系统不断更新 <span class="katex" role="math" aria-label="G"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal">G</span></span></span></span> 和 <span class="katex" role="math" aria-label="H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span>。</p>
+<p>任务结束之后，清除本次任务的场景记录与手持记录。</p>
+<p>这也是作者所说的 <strong>Zero Cross-Episode Memory，零跨任务回合记忆</strong>。</p>
+<p>它允许机器人在一次任务中持续积累信息，同时避免依赖上一次任务留下的特定物体坐标和操作经验。</p>
+<hr>
+<h2 class="level-2" id="section-26">第四章　Write：如何仅使用 RGB 图像建立三维世界模型？</h2>
+<p>现在我们已经知道，世界模型需要保存物体的三维坐标和尺寸。</p>
+<p>紧接着就出现了一个问题。</p>
+<blockquote>普通 RGB 相机只能提供二维图片，WorldRUA 又没有使用深度相机，它是如何获得三维坐标的？</blockquote>
+<p>这一章就是解释二维图像如何转化为可参与物理计算的三维数据。</p>
+<hr>
+<h3 class="level-3" id="section-27">4.1　首先理解 WorldRUA 的输入</h3>
+<p>下面是官方开源仓库提供的架构图。相比论文 Figure 4，它进一步展示了相机观测、程序执行、几何计算和反馈之间的关系。</p>
+<figure class="fig" style="max-width:2907px"><a class="open-figure" href="fig-5.png" title="放大查看"><img src="fig-5.png" width="2907" height="1664" alt="4.1　首先理解 WorldRUA 的输入 · 图 5" loading="lazy"></a></figure>
+<p><em>图 5　官方仓库原始架构图。仓库版本进一步扩展了移动底盘、躯干和全身运动检查能力。</em></p>
+<p>观察图中左上角，机器人具有多个 RGB 视角。</p>
+<ul><li>Head Camera，头部相机，负责观察整体环境。</li><li>Left Wrist Camera，左腕相机，负责观察左手附近。</li><li>Right Wrist Camera，右腕相机，负责观察右手附近。</li></ul>
+<p>除 RGB 图像之外，系统还需要：</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 9" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">输入</th><th scope="col" class="left">作用</th></tr></thead><tbody><tr><td class="left">相机内参</td><td class="left">描述焦距、图像中心等成像信息</td></tr><tr><td class="left">相机外参</td><td class="left">描述相机在三维世界中的位置和方向</td></tr><tr><td class="left">关节状态</td><td class="left">确定当前机械臂和腕部相机的位置</td></tr><tr><td class="left">机器人本体模型 <span class="katex" role="math" aria-label="B"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span></span></span></span></td><td class="left">提供机械结构、桌面高度和几何约束</td></tr><tr><td class="left">自然语言指令</td><td class="left">确定需要关注和操作的物体</td></tr></tbody></table></div>
+<p>因此，论文中的 <strong>Pure RGB</strong> 需要准确理解为视觉输入使用 RGB 图像，无需额外的深度图、场景真值或物体真实坐标。</p>
+<p>机器人仍然需要相机标定、关节反馈和自身结构参数。</p>
+<hr>
+<h3 class="level-3" id="section-28">4.2　第一步：在二维图像中找到物体</h3>
+<p>假设头部相机拍摄了一幅桌面图像。</p>
+<p>视觉语言模型能够识别出：</p>
+<ul><li>哪个是吐司机。</li><li>哪些是面包片。</li><li>哪个位置是需要操作的插槽。</li></ul>
+<p>但识别出物体的语义还不够，系统需要进一步获得物体在图像中的实际区域。</p>
+<p>开源代码中提供了两个典型接口：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>look.region(...)</code></pre></div>
+<p>从指定像素出发，根据相近颜色、边缘等信息计算物体区域。</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>look.segment(...)</code></pre></div>
+<p>在指定图像范围内，使用 GrabCut 等传统视觉算法提取前景物体。</p>
+<p>最终可以获得类似下面的数据。</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>物体名称：面包片
+
+图像中心像素： [328, 216]
+像素宽度：     24 px
+像素长度：     178 px
+主要方向：     87°
+物体区域：     二值掩码 Mask</code></pre></div>
+<p>以上为教学示例。</p>
+<p>此时系统知道了面包片在图像中的具体位置，却仍然不知道它在现实空间中距离机器人有多远。</p>
+<p>接下来就需要进行三维几何计算。</p>
+<hr>
+<h3 class="level-3" id="section-29">4.3　第二步：通过多个视角恢复三维坐标</h3>
+<h4 class="level-4" id="section-30">为什么一个像素无法确定一个三维点？</h4>
+<p>假设你通过相机看到了一个红点。</p>
+<p>这个红点可能是：</p>
+<ul><li>距离你 30 cm 的小物体。</li><li>距离你 3 m 的大物体。</li></ul>
+<p>只使用一张图像，通常无法唯一确定它的三维位置。</p>
+<p>但是，当相机完成标定之后，可以确定现实中的这个点一定处于某一条从相机出发的空间射线上。</p>
+<p>如果另一个相机也看到了同一个点，就可以得到第二条射线。</p>
+<p>两条射线相交的位置，就是物体的三维位置。</p>
+<p>这就是<strong>三角测量（Triangulation）</strong>。</p>
+<figure class="fig" style="max-width:1760px"><a class="open-figure" href="fig-6.png" title="放大查看"><img src="fig-6.png" width="1760" height="666" alt="为什么一个像素无法确定一个三维点？ · 图 6" loading="lazy"></a></figure>
+<p><em>图 6　依据官方 </em><code>geom.triangulate</code>、<code>geom.locate</code> 和 <em><code>geom.move_feature</code></em><em> 的计算原理绘制。右侧使用简化教学数字。</em></p>
+<p>先看左半部分。</p>
+<p>相机 A 和相机 B 分别观察到同一个槽口特征点。</p>
+<p>两条射线可以表示为：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="PA=CA+λAdA"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8333em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: -0.1389em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.8333em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0715em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: -0.0715em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.8444em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal">λ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span></span></span></span></div>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="PB=CB+λBdB"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8333em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: -0.1389em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right: 0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.8333em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0715em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: -0.0715em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right: 0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.8444em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal">λ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right: 0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right: 0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span></span></span></span></div>
+<p>其中：</p>
+<ul><li><span class="katex" role="math" aria-label="CA,CB"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8778em; vertical-align: -0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0715em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: -0.0715em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0715em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: -0.0715em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right: 0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span></span></span></span> 是两台相机在世界中的位置。</li><li><span class="katex" role="math" aria-label="dA,dB"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8889em; vertical-align: -0.1944em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right: 0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span></span></span></span> 是两个像素对应的空间方向。</li><li><span class="katex" role="math" aria-label="λA,λB"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8889em; vertical-align: -0.1944em;"></span><span class="mord"><span class="mord mathnormal">λ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal">λ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right: 0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span></span></span></span> 表示沿射线延伸的距离。</li></ul>
+<p>理想情况下，两条射线恰好相交。</p>
+<p>实际情况下，由于图像识别误差和相机标定误差，两条射线可能无法精确相交。</p>
+<p>WorldRUA 会找到两条射线上距离最近的两个点，再取它们的中点：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="P^=2PA∗+PB∗"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.9468em;"></span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.9468em;"><span style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="mord mathnormal" style="margin-right: 0.1389em;">P</span></span><span style="top: -3.2523em;"><span class="pstrut" style="height: 3em;"></span><span class="accent-body" style="left: -0.1667em;"><span class="mord">^</span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 2.0517em; vertical-align: -0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 1.3657em;"><span style="top: -2.314em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top: -3.23em;"><span class="pstrut" style="height: 3em;"></span><span class="frac-line" style="border-bottom-width: 0.04em;"></span></span><span style="top: -3.677em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right: 0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.6887em;"><span style="top: -2.4247em; margin-left: -0.1389em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span><span style="top: -3.063em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2753em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.6887em;"><span style="top: -2.4247em; margin-left: -0.1389em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right: 0.0502em;">B</span></span></span><span style="top: -3.063em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2753em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></div>
+<p>同时计算两条射线之间的最小距离：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="emiss=∥PA∗−PB∗∥"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.5806em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3175em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">miss</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord">∥</span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.7387em;"><span style="top: -2.453em; margin-left: -0.1389em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span><span style="top: -3.113em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.247em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.7387em;"><span style="top: -2.453em; margin-left: -0.1389em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right: 0.0502em;">B</span></span></span><span style="top: -3.113em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.247em;"><span></span></span></span></span></span></span><span class="mord">∥</span></span></span></span></div>
+<p>这个距离在官方代码中称为 <code>miss_mm</code>。</p>
+<p>例如：</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 10" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">测量结果</th><th scope="col" class="left">含义</th></tr></thead><tbody><tr><td class="left">两条射线相距 1 mm</td><td class="left">两个视角在几何上比较一致</td></tr><tr><td class="left">两条射线相距 20 mm</td><td class="left">可能选错了对应点，或测量存在明显问题</td></tr></tbody></table></div>
+<p>论文 Figure 4 中的 <code>geom.locate 1 mm miss</code> 指的就是这个量。</p>
+<p><strong>这里的 1 mm 是两条射线之间的残差，不能直接理解为物体真实定位误差只有 1 mm。</strong></p>
+<p>即使两个相机都识别了同一个错误特征点，也可能得到很小的残差。</p>
+<hr>
+<h3 class="level-3" id="section-31">4.4　第三步：恢复物体的三维尺寸</h3>
+<p>只获得一个三维中心点，依然无法判断机械臂是否会碰到这个物体。</p>
+<p>还需要知道物体占据的空间。</p>
+<p>WorldRUA 的仓库中提供了：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>geom.hull_3d(...)</code></pre></div>
+<p>它使用的是一种经典三维视觉方法，称为 <strong>Visual Hull，视觉外壳重建</strong>。</p>
+<p>其基本过程如下：</p>
+<ol><li value="1">获取多个相机中同一物体的二维掩码。</li><li value="2">将候选三维空间划分为许多小立方体，也就是体素。</li><li value="3">把每个体素投影回不同相机的图像。</li><li value="4">如果某个体素投影到了物体轮廓之外，就排除它。</li><li value="5">保留与多视角轮廓一致的体素。</li><li value="6">根据剩余体素估计物体的位置、尺寸和朝向。</li></ol>
+<p>例如，最终可能得到：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>物体：吐司机
+
+中心位置： (0.42, 0.18, 0.85) m
+尺寸：     (0.19, 0.26, 0.17) m
+旋转角：   15°</code></pre></div>
+<p>然后通过：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>scene.add(...)</code></pre></div>
+<p>将这些数据写入 <span class="katex" role="math" aria-label="G"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal">G</span></span></span></span>。</p>
+<p>至此，二维图像中的吐司机，已经转化成一个能够参与碰撞检查的三维几何对象。</p>
+<p>需要注意，视觉外壳通常只能较好地恢复物体外部轮廓。</p>
+<p>例如，吐司机内部的狭窄插槽、钥匙孔内部结构、螺纹等几何细节，很可能无法被完整还原。</p>
+<p>这也是后面精密装配能力受到限制的原因之一。</p>
+<hr>
+<h3 class="level-3" id="section-32">4.5　第四步：根据手中物体的位置计算夹爪目标</h3>
+<p>现在回到图 6 的右半部分。</p>
+<p>假设系统已经测量得知：</p>
+<ul><li>吐司机插槽中心的横坐标为 300 mm。</li><li>面包片被夹住后，其中心相对于夹爪中心向右偏移了 8 mm。</li></ul>
+<p>那么，如果将夹爪中心直接移动到 300 mm 的位置，面包片实际中心将位于：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="300+8=308 mm"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7278em; vertical-align: -0.0833em;"></span><span class="mord">300</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">8</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">308</span><span class="mord text"><span class="mord"> mm</span></span></span></span></span></div>
+<p>面包片会向右偏移 8 mm。</p>
+<p>正确的做法是反向计算夹爪目标位置：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="xgripper=300−8=292 mm"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7167em; vertical-align: -0.2861em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3175em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">gripper</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.7278em; vertical-align: -0.0833em;"></span><span class="mord">300</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">8</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">292</span><span class="mord text"><span class="mord"> mm</span></span></span></span></span></div>
+<p>这样面包片最终的位置为：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="292+8=300 mm"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7278em; vertical-align: -0.0833em;"></span><span class="mord">292</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">8</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">300</span><span class="mord text"><span class="mord"> mm</span></span></span></span></span></div>
+<p>正好对准插槽。</p>
+<p>这个简单的计算，直接解释了为什么世界状态中必须单独维护 <span class="katex" role="math" aria-label="H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span>。</p>
+<p>真实系统中的计算还会同时考虑三维旋转、物体方向和抓取偏移，仓库中的 <code>geom.move_feature()</code> 就用于完成类似的刚体变换。</p>
+<hr>
+<h2 class="level-2" id="section-33">第五章　Validate：机器人如何在动手之前验证动作？</h2>
+<p>这一章是 WorldRUA 区别于许多传统代码生成式智能体的关键。</p>
+<p>前面我们已经建立了世界状态：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="S=(B,G,H)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal">G</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span><span class="mclose">)</span></span></span></span></div>
+<p>现在机器人也已经知道，要将抓着面包片的夹爪移动到某个目标位置。</p>
+<p>接下来，它需要判断：</p>
+<blockquote>如果真的执行这段动作，中途会发生什么？</blockquote>
+<hr>
+<h3 class="level-3" id="section-34">5.1　候选动作 a 到底是什么？</h3>
+<p>首先要理解，视觉语言模型不会直接为每一个控制周期生成所有关节的电机指令。</p>
+<p>它主要通过编写代码，构造目标位姿和夹爪操作。</p>
+<p>一个动作组可以包含：</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 11" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">字段</th><th scope="col" class="left">含义</th></tr></thead><tbody><tr><td class="left"><code>active_arms</code></td><td class="left">使用左臂、右臂还是双臂</td></tr><tr><td class="left"><code>target_points</code></td><td class="left">确定夹爪目标中心与张合方向的参考点</td></tr><tr><td class="left"><code>orientation_point</code></td><td class="left">确定夹爪接近目标的方向</td></tr><tr><td class="left"><code>grippers</code></td><td class="left">打开、闭合、保持或控制夹爪宽度</td></tr><tr><td class="left"><code>duration_s</code></td><td class="left">运动时间要求</td></tr><tr><td class="left"><code>touch</code></td><td class="left">此次动作允许主动接触的目标物体</td></tr></tbody></table></div>
+<p>例如，可以将一次候选动作简化表示为：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>动作 a
+
+机械臂：右臂
+目标位置：吐司机插槽上方
+目标姿态：保持面包片接近竖直
+夹爪状态：保持抓取
+允许接触：吐司机</code></pre></div>
+<p>实际上，开源代码使用三个三维参考点来定义夹爪位姿。</p>
+<ul><li>两个参考点的中点决定夹爪抓取中心。</li><li>两点之间的方向决定夹爪张合方向。</li><li>第三个参考点决定夹爪接近目标的方向。</li></ul>
+<p>运动控制器再通过逆向运动学和路径规划，将其转换为关节运动轨迹。</p>
+<hr>
+<h3 class="level-3" id="section-35">5.2　什么是 Zero-Step Dry Run？</h3>
+<figure class="fig" style="max-width:930px"><a class="open-figure" href="fig-7.png" title="放大查看"><img src="fig-7.png" width="930" height="810" alt="5.2　什么是 Zero-Step Dry Run？ · 图 7" loading="lazy"></a></figure>
+<p><em>图 7　论文 Figure 4 中间部分。竖直姿态遭到拒绝，调整姿态后通过验证。</em></p>
+<p>观察这幅图。</p>
+<p>左侧红色区域表示机器人计划按照原姿态将面包片放入吐司机。</p>
+<p>系统在计算中发现：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>link6 hits toaster!</code></pre></div>
+<p>也就是机械臂第六根连杆将与吐司机发生碰撞。</p>
+<p>于是，系统调整夹爪及机械臂姿态，得到右侧的候选方案。</p>
+<p>重新检查后：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>Accepted (66 steps)</code></pre></div>
+<p>表示新的动作方案通过，预计需要 66 个控制步。</p>
+<p>再看图片上方的一句话：</p>
+<blockquote>24 Dry Runs, 0 Steps</blockquote>
+<p>即系统进行了 24 次动作试算，而机器人在这些试算过程中没有执行任何控制步。</p>
+<p>这就是 <strong>Zero-Step Dry Run，零步试跑</strong>。</p>
+<p>它通过：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>robot.check(a)</code></pre></div>
+<p>对候选动作进行预验证。</p>
+<p>整个过程中不需要让机器人真的执行这些尝试，也不需要推进仿真环境的物理时间。</p>
+<p>当然，预验证本身仍然需要计算时间和计算资源。</p>
+<hr>
+<h3 class="level-3" id="section-36">5.3　robot.check(a) 内部究竟检查了什么？</h3>
+<p>可以把它简化为下面这个函数：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="Result=Check(B,G,H,a)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6944em;"></span><span class="mord text"><span class="mord">Result</span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord text"><span class="mord">Check</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal">G</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span></span></span></span></div>
+<p>按照论文和代码，其核心检查包括以下四类。</p>
+<h4 class="level-4" id="section-37">第一类：机械臂能否到达目标位置？</h4>
+<p>通过逆向运动学计算：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="qtarget=IK(ptarget,Rtarget)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7167em; vertical-align: -0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.0359em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">target</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1.0361em; vertical-align: -0.2861em;"></span><span class="mord mathnormal" style="margin-right: 0.0785em;">I</span><span class="mord mathnormal" style="margin-right: 0.0715em;">K</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">target</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2861em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0077em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.0077em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">target</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2861em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></div>
+<p>如果不存在满足要求的关节角度，就意味着当前姿态无法到达。</p>
+<p>例如：</p>
+<ul><li>目标超出了机械臂的工作范围。</li><li>目标位置能够到达，但指定方向无法到达。</li><li>某个关节需要旋转到机械限制之外。</li></ul>
+<p>系统可以返回其他可达到相同位置的候选姿态，供大模型重新选择。</p>
+<h4 class="level-4" id="section-38">第二类：机械臂运动过程中是否碰撞？</h4>
+<p>只验证起点和终点是不够的。</p>
+<p>假设机械臂从桌子左侧移动到右侧，起点和终点都没有碰撞，但桌子中间存在一个水杯。</p>
+<p>直接移动仍然可能撞倒水杯。</p>
+<p>因此，系统首先生成候选关节轨迹：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="Q=(q0,q1,…,qT)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8778em; vertical-align: -0.1944em;"></span><span class="mord mathnormal">Q</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: -0.0359em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: -0.0359em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0359em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3283em;"><span style="top: -2.55em; margin-left: -0.0359em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right: 0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></div>
+<p>接着在轨迹上的多个位置进行检查。</p>
+<p>仓库实现还会进一步在相邻控制点之间进行插值采样，检查运动过程中扫过的空间。</p>
+<p>主要包括：</p>
+<ul><li>左右机械臂之间的碰撞。</li><li>机械臂与桌面的碰撞。</li><li>机械臂与环境物体的碰撞。</li><li>手持物体与环境物体的碰撞。</li></ul>
+<p>这也解释了图 7 中为什么需要同时读取 <span class="katex" role="math" aria-label="B,G,H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8778em; vertical-align: -0.1944em;"></span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal">G</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span>。</p>
+<h4 class="level-4" id="section-39">第三类：手中物体是否能够安全通过？</h4>
+<p>仓库中对手持物体采用包围盒建模，并在其内部及表面生成：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="3×3×3=27"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7278em; vertical-align: -0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.7278em; vertical-align: -0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">3</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">27</span></span></span></span></div>
+<p>个代表性采样点。</p>
+<p>包括：</p>
+<ul><li>8 个角点。</li><li>12 个棱的中点。</li><li>6 个面的中心。</li><li>1 个整体中心。</li></ul>
+<p>随着机械臂运动，这些点同步变换到世界坐标系中，与环境物体进行距离计算。</p>
+<p>例如：</p>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 12" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">检查对象</th><th scope="col" class="right">最小间隙</th><th scope="col" class="left">结果</th></tr></thead><tbody><tr><td class="left">机械臂与水杯</td><td class="right">20 mm</td><td class="left">通过</td></tr><tr><td class="left">夹爪与水杯</td><td class="right">8 mm</td><td class="left">通过</td></tr><tr><td class="left">手中面包片与水杯</td><td class="right">1 mm</td><td class="left">拒绝</td></tr></tbody></table></div>
+<p>尽管机械臂本身可以安全通过，但面包片可能碰到水杯，因此整个动作仍然需要修改。</p>
+<h4 class="level-4" id="section-40">第四类：是否满足间隙与其他执行约束？</h4>
+<p>根据论文描述及对应控制代码，典型检查值包括：</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 13" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">检查项目</th><th scope="col" class="right">参考约束</th></tr></thead><tbody><tr><td class="left">双臂之间的间隙</td><td class="right">至少 2 mm</td></tr><tr><td class="left">与非目标场景物体的间隙</td><td class="right">通常至少 3 mm</td></tr><tr><td class="left">关节运动范围</td><td class="right">满足机器人关节限制</td></tr><tr><td class="left">轨迹时长与控制步数</td><td class="right">满足对应执行约束</td></tr></tbody></table></div>
+<p>这些间隙是几何检查中的阈值，并不代表系统能够保证真实物理世界中绝对不会发生碰撞。</p>
+<p>因为几何测量、包围盒近似和机器人运动本身都存在误差。</p>
+<hr>
+<h3 class="level-3" id="section-41">5.4　如果不能发生碰撞，机器人又如何完成抓取和插入？</h3>
+<p>这是一个非常关键的问题。</p>
+<p>机器人抓取物体时，夹爪必须与物体接触。</p>
+<p>机器人将面包片放进吐司机时，面包片也必须进入吐司机的空间范围。</p>
+<p>如果把所有接触都视为错误，机器人将无法执行任何操作。</p>
+<p>因此，WorldRUA 引入了一个机制：</p>
+<p><strong>允许有意接触（Intentional Contact）。</strong></p>
+<p>例如：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>touch = [&quot;toaster&quot;]</code></pre></div>
+<p>它告诉运动检查模块，本次动作允许与吐司机进行特定的接触操作。</p>
+<p>论文中的设计是：</p>
+<ul><li>允许夹指和手持物体接触指定目标。</li><li>其他非目标障碍物仍然需要保持间隙。</li><li>机械臂更靠近基座的连杆仍然需要避免撞上目标。</li></ul>
+<p>这也是为什么图 7 中，虽然吐司机已经被指定为接触目标，机械臂第六根连杆仍可能触发碰撞拒绝。</p>
+<p>需要特别说明，我核对到的开源仓库版本中，<code><a href="https://github.com/Noetix-Robotics/HERON-WorldRUA/blob/99e59532b7da282833399f8d6c6ff0cf3a24f28d/worldrua/base/controller/backend.py#L479-L506" target="_blank" rel="noopener noreferrer">validate_scene()</a></code> 会在该场景检查环节跳过 <code>touch</code> 列表中的整个物体，其放行范围比论文文字描述更宽。复现时应当留意这一实现差异。</p>
+<hr>
+<h3 class="level-3" id="section-42">5.5　验证失败后，机器人如何重新规划？</h3>
+<p>假设当前候选动作未通过验证，系统可以返回类似信息：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>检查结果：失败
+
+碰撞物体：toaster
+碰撞部位：link6
+当前间隙：1 mm
+要求间隙：3 mm</code></pre></div>
+<p>如果是姿态不可达，系统还可以返回其他可达的姿态建议。</p>
+<p>随后，智能体可以采取不同的调整策略。</p>
+<ul><li>改变夹爪朝向。</li><li>提高机械臂经过障碍物时的高度。</li><li>增加一个中间路径点。</li><li>更换左臂或右臂。</li><li>重新测量可能有误的物体几何信息。</li></ul>
+<p>再生成新的候选动作：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="a1→a2→a3"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.5806em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.5806em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.5806em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span></span></span></span></div>
+<p>直到某个候选动作通过检查。</p>
+<p>整个过程的简化伪代码如下。</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>for action in candidate_actions:
+
+    result = robot.check(action)
+
+    if result[&quot;ok&quot;]:
+        robot.execute(action)
+        break
+
+    else:
+        根据失败原因调整动作()</code></pre></div>
+<p>这里还有一个容易误解的细节。</p>
+<p>公开代码中的 <code>robot.check()</code> 即使收到一串动作，也只对当前状态出发的第一组动作进行预验证。</p>
+<p>因为第二组动作的真实起点，取决于第一组动作执行之后的实际结果。</p>
+<p>因此，整个系统需要不断重复：</p>
+<p><strong>测量 → 规划 → 验证 → 执行 → 再测量。</strong></p>
+<hr>
+<h2 class="level-2" id="section-43">第六章　Correct：机器人如何知道自己真的抓住了物体？</h2>
+<p>即使一个动作通过了几何预验证，也不能保证它在真实执行时一定成功。</p>
+<p>例如：</p>
+<ul><li>面包片可能比预估的薄。</li><li>夹爪实际到达的位置存在偏差。</li><li>物体可能在接触时发生移动。</li><li>物体可能因摩擦力不足而滑落。</li></ul>
+<p>这些问题需要通过在线反馈解决。</p>
+<hr>
+<h3 class="level-3" id="section-44">6.1　一个容易被忽视的问题：夹爪闭合不等于抓取成功</h3>
+<p>假设机器人执行了一条命令：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>gripper.close()</code></pre></div>
+<p>控制系统返回：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>夹爪状态：关闭</code></pre></div>
+<p>这能说明物体已经被抓住了吗？</p>
+<p>不能。</p>
+<p>因为这个状态有可能只是上一条控制命令的回显。</p>
+<p>机器人确实收到了关闭夹爪的命令，但夹爪之间可能什么也没有。</p>
+<p>论文指出，在 RoboDojo 对应的机器人接口中，部分夹爪状态信息存在这种命令回显问题。</p>
+<p>因此，WorldRUA 使用腕部 RGB 相机，直接测量夹指实际张开的距离。</p>
+<hr>
+<h3 class="level-3" id="section-45">6.2　腕部相机如何测量夹爪开口？</h3>
+<figure class="fig" style="max-width:718px"><a class="open-figure" href="fig-8.png" title="放大查看"><img src="fig-8.png" width="718" height="810" alt="6.2　腕部相机如何测量夹爪开口？ · 图 8" loading="lazy"></a></figure>
+<p><em>图 8　论文 Figure 4 右侧。左上角展示夹爪开口测量，右上角展示提前接触停止。</em></p>
+<p>观察图片左上角。</p>
+<p>机器人正在抓取面包片，系统测量得到夹指之间的距离为：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="10.3 mm"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">10.3</span><span class="mord text"><span class="mord"> mm</span></span></span></span></span></div>
+<p>它是如何从一张普通 RGB 图像中计算出这个数据的？</p>
+<p>关键在于，腕部相机与夹爪之间的安装关系是固定的。</p>
+<p>对于同一套机械结构：</p>
+<ul><li>当夹爪完全闭合时，夹指在相机画面中的位置是确定的。</li><li>当夹爪张开 10 mm 时，夹指会出现在另一个确定的位置。</li><li>当夹爪张开 40 mm 时，夹指又会出现在不同的位置。</li></ul>
+<p>因此，可以提前根据机器人的机械结构和相机参数，建立一张夹指轮廓标定表。</p>
+<h4 class="level-4" id="section-46">下面是根据官方仓库实际标定数据绘制的示意图</h4>
+<figure class="fig" style="max-width:1760px"><a class="open-figure" href="fig-9.png" title="放大查看"><img src="fig-9.png" width="1760" height="584" alt="下面是根据官方仓库实际标定数据绘制的示意图 · 图 9" loading="lazy"></a></figure>
+<p><em>图 9　左侧为论文原图，右侧根据仓库中的 </em><em><code>wrist_finger_silhouettes.npz</code></em><em> 实际数据绘制。</em></p>
+<p>在对应的 ARX X5 机器人实现中：</p>
+<ul><li>空夹闭合位置约为 0.8 mm。</li><li>完全张开位置约为 88.8 mm。</li><li>标定表每隔 0.5 mm 保存一组轮廓。</li><li>总计包含 177 组夹指轮廓。</li></ul>
+<p>当机器人获得一张新的腕部图像时，系统会比较不同开口对应的预测边缘与实际图像边缘的匹配程度。</p>
+<p>匹配效果最好的轮廓，就对应当前最可能的夹爪开口。</p>
+<p>如果边缘被遮挡，或者两根夹指的测量结果严重不一致，系统还可以返回 <code>unknown</code>，表示无法可靠判断。</p>
+<hr>
+<h3 class="level-3" id="section-47">6.3　如何判断抓取是否成功？</h3>
+<p>假设机器人发出了完全闭合的命令。</p>
+<p>正常情况下，如果没有抓住任何东西，夹爪最终会接近空夹位置：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="gcommand=0.8 mm"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.625em; vertical-align: -0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3361em;"><span style="top: -2.55em; margin-left: -0.0359em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">command</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">0.8</span><span class="mord text"><span class="mord"> mm</span></span></span></span></span></div>
+<p>但是，如果夹爪之间夹着面包片，夹爪就无法完全闭合。</p>
+<p>例如测量得到：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="gmeasured=10.3 mm"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.625em; vertical-align: -0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3361em;"><span style="top: -2.55em; margin-left: -0.0359em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">measured</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">10.3</span><span class="mord text"><span class="mord"> mm</span></span></span></span></span></div>
+<p>两者之间的差值为：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="Δg=10.3−0.8=9.5 mm"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8778em; vertical-align: -0.1944em;"></span><span class="mord">Δ</span><span class="mord mathnormal" style="margin-right: 0.0359em;">g</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.7278em; vertical-align: -0.0833em;"></span><span class="mord">10.3</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">0.8</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">9.5</span><span class="mord text"><span class="mord"> mm</span></span></span></span></span></div>
+<p>这说明夹爪很可能受到了物体阻挡。</p>
+<p>仓库中这套腕部测量逻辑使用了约 1.5 mm 的判断容差。</p>
+<p>简化理解如下：</p>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 14" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">闭合命令</th><th scope="col" class="right">实际测量开口</th><th scope="col" class="left">判断结果</th></tr></thead><tbody><tr><td class="left">完全闭合</td><td class="right">0.8 mm</td><td class="left">空夹</td></tr><tr><td class="left">完全闭合</td><td class="right">10.3 mm</td><td class="left">夹住了物体</td></tr><tr><td class="left">完全闭合</td><td class="right">25 mm</td><td class="left">夹住了物体</td></tr><tr><td class="left">完全闭合</td><td class="right">无法识别夹指边缘</td><td class="left">状态未知</td></tr></tbody></table></div>
+<p>这样，机器人便可以确认夹爪之间是否存在被夹持的东西。</p>
+<p>当然，仅凭开口宽度还无法独立证明抓到的是正确物体，或者物体姿态完全正确，这仍然需要结合视觉信息和具体任务进行判断。</p>
+<hr>
+<h3 class="level-3" id="section-48">6.4　运动层反射机制：出现异常时立即中止</h3>
+<p>回到图 8 下方的黄色区域。</p>
+<p>论文设计了四类典型的运动层反射机制。</p>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 15" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">异常类型</th><th scope="col" class="left">如何发现</th><th scope="col" class="left">系统反应</th></tr></thead><tbody><tr><td class="left">Missed Grasp，抓空</td><td class="left">夹爪闭合到空夹位置</td><td class="left">取消后续搬运动作</td></tr><tr><td class="left">Lost Object，物体滑落</td><td class="left">搬运过程中再次检测到空夹</td><td class="left">停止机械臂运动</td></tr><tr><td class="left">Arrival Error，到位误差</td><td class="left">实际位姿与目标位姿偏差过大</td><td class="left">取消预定的夹爪操作</td></tr><tr><td class="left">Contact，意外接触</td><td class="left">关节跟踪误差显示存在运动阻力</td><td class="left">提前停止接触动作</td></tr></tbody></table></div>
+<p>根据论文描述，典型的到位检查阈值为：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="位置误差&gt;5 mm"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7224em; vertical-align: -0.0391em;"></span><span class="mord text"><span class="mord cjk_fallback">位置误差</span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">5</span><span class="mord text"><span class="mord"> mm</span></span></span></span></span></div>
+<p>或：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="角度误差&gt;5∘"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7224em; vertical-align: -0.0391em;"></span><span class="mord text"><span class="mord cjk_fallback">角度误差</span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.7241em;"></span><span class="mord"><span class="mord">5</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.7241em;"><span style="top: -3.113em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∘</span></span></span></span></span></span></span></span></span></span></span></div>
+<p>例如，机器人准备在某个位置闭合夹爪，但实际到达的位置偏差达到 12 mm。</p>
+<p>此时系统会阻止原定的闭合操作，要求重新规划。</p>
+<p>论文还描述了在搬运过程中连续两次检测到空夹后停止运动的滑落保护机制。该具体实现与当前公开仓库的执行逻辑存在版本差异，这里按论文机制理解。</p>
+<h4 class="level-4" id="section-49">为什么需要这种底层反射？</h4>
+<p>如果每次发现物理异常，都必须经历：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>采集图像 → 上传大模型 → 大模型重新推理 → 生成新代码 → 执行</code></pre></div>
+<p>那么在大模型作出判断之前，机械臂很可能已经继续运动了很长一段距离。</p>
+<p>因此，这些能够由明确物理条件判断的错误，可以直接交给运动控制层处理。</p>
+<p>大模型负责决定下一步应该采取什么策略，运动控制层负责及时中止已经不合理的动作。</p>
+<hr>
+<h3 class="level-3" id="section-50">6.5　在线视觉伺服：没有完全对准时如何微调？</h3>
+<p>假设机器人已经将面包片移动到了吐司机插槽上方。</p>
+<p>但是腕部相机发现，面包片仍然向右偏移了几个像素。</p>
+<p>此时系统可以使用视觉伺服（Visual Servoing）进行修正。</p>
+<p>基本原理是建立三维运动与二维图像变化之间的关系。</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="Δu≈JΔx"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord">Δ</span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0962em;">J</span><span class="mord">Δ</span><span class="mord mathnormal">x</span></span></span></span></div>
+<p>其中：</p>
+<ul><li><span class="katex" role="math" aria-label="Δu"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord">Δ</span><span class="mord mathnormal">u</span></span></span></span> 表示图像中像素位置的变化。</li><li><span class="katex" role="math" aria-label="Δx"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord">Δ</span><span class="mord mathnormal">x</span></span></span></span> 表示机器人在三维空间中的位移。</li><li><span class="katex" role="math" aria-label="J"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0962em;">J</span></span></span></span> 表示图像雅可比矩阵，描述物体在空间中移动时，图像位置如何变化。</li></ul>
+<p>假设经过标定和局部几何计算，系统知道在当前位置附近：</p>
+<blockquote>机械臂向左移动 1 mm，面包片在图像中大约向左移动 4 个像素。</blockquote>
+<p>现在面包片相对于插槽向右偏移了 12 个像素。</p>
+<p>那么近似需要向左移动：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="12÷4=3 mm"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7278em; vertical-align: -0.0833em;"></span><span class="mord">12</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">÷</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">4</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6444em;"></span><span class="mord">3</span><span class="mord text"><span class="mord"> mm</span></span></span></span></span></div>
+<p>移动后重新观察，如果还存在残余误差，就继续修正。</p>
+<p>开源代码中的 <code>geom.visual_correction()</code> 对应这一功能。它支持根据单视角下的平面约束，或者多个视角联合计算三维修正量。</p>
+<hr>
+<h2 class="level-2" id="section-51">第七章　完整运行流程：一次机器人任务到底如何跑通？</h2>
+<p>前面已经分别介绍了各个模块。</p>
+<p>这一章将所有模块连接起来，通过论文中的实际案例，观察机器人究竟如何完成任务。</p>
+<hr>
+<h3 class="level-3" id="section-52">7.1　案例一：将面包片放入吐司机</h3>
+<p>假设用户输入：</p>
+<blockquote>将面包片放入吐司机，然后按下控制杆。</blockquote>
+<h4 class="level-4" id="section-53">阶段一：初始化</h4>
+<p>系统加载机器人的结构、相机参数和控制接口。</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="S0=(B,∅,∅)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8333em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: -0.0576em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord amsrm">∅</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord amsrm">∅</span><span class="mclose">)</span></span></span></span></div>
+<p>此时机器人知道自己的身体结构，但还没有建立当前环境的物体记录。</p>
+<h4 class="level-4" id="section-54">阶段二：环境观测与任务理解</h4>
+<p>视觉语言模型接收：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>任务指令
+头部 RGB 图像
+左右腕部 RGB 图像
+当前关节状态</code></pre></div>
+<p>模型识别出面包片、吐司机和控制杆，决定先完成面包片的抓取。</p>
+<p>随后生成调用视觉测量与运动工具的程序。</p>
+<h4 class="level-4" id="section-55">阶段三：写入场景几何</h4>
+<p>程序调用：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>look.region()
+geom.locate()
+geom.hull_3d()
+scene.add()</code></pre></div>
+<p>测量并注册面包片和吐司机。</p>
+<p>此时：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>B = 机器人本体模型
+
+G = {
+    吐司机,
+    面包片,
+    其他相关障碍物
+}
+
+H = {}</code></pre></div>
+<h4 class="level-4" id="section-56">阶段四：预验证并执行抓取</h4>
+<p>系统计算抓取位置和姿态，生成抓取动作 <span class="katex" role="math" aria-label="a1"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.5806em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span></span></span></span>。</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>robot.check(a1)</code></pre></div>
+<p>如果检查通过，则执行：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>robot.execute(a1)</code></pre></div>
+<p>夹爪完成闭合后，腕部视觉测量得到开口为 10.3 mm。</p>
+<p>系统判断抓取成功，并调用：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>scene.hold(...)</code></pre></div>
+<p>此时：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>G = {
+    吐司机,
+    其他相关障碍物
+}
+
+H = {
+    右手: 面包片
+}</code></pre></div>
+<h4 class="level-4" id="section-57">阶段五：预验证插入动作</h4>
+<p>机器人规划将面包片移动至吐司机插槽附近。</p>
+<p>第一次候选方案：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>夹爪姿态：竖直
+检测结果：机械臂第六根连杆与吐司机碰撞
+执行步数：0</code></pre></div>
+<p>系统重新调整机械臂和夹爪姿态。</p>
+<p>第二种候选方案：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>夹爪姿态：适当倾斜
+检测结果：通过
+预计控制步数：66</code></pre></div>
+<p>机器人开始执行通过检查的动作。</p>
+<h4 class="level-4" id="section-58">阶段六：视觉对齐、插入和释放</h4>
+<p>机器人根据腕部相机反馈修正面包片与插槽之间的相对偏差。</p>
+<p>随后执行插入操作，并在确认接触或达到预定位置后释放面包片。</p>
+<p>通过：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>scene.release(...)</code></pre></div>
+<p>更新物体状态。</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>G = {
+    吐司机,
+    已放置的面包片,
+    其他相关障碍物
+}
+
+H = {}</code></pre></div>
+<h4 class="level-4" id="section-59">阶段七：完成后续任务</h4>
+<p>视觉语言模型获得新图像和执行结果。</p>
+<p>如果面包片已经放置完成，就继续计算控制杆的位置，并再次经历：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="测量→规划→验证→执行→纠错"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">测量</span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">规划</span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">验证</span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">执行</span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">纠错</span></span></span></span></span></div>
+<p>直到任务完成。</p>
+<p>以上流程按照论文图 4 和仓库接口展开，其中具体的状态组织方式为便于理解的教学示意。</p>
+<hr>
+<h3 class="level-3" id="section-60">7.2　案例二：双臂机器人抓取笔筒并将笔放入其中</h3>
+<p>下面这幅图来自论文记录的实际任务轨迹。</p>
+<figure class="fig" style="max-width:2205px"><a class="open-figure" href="fig-10.png" title="放大查看"><img src="fig-10.png" width="2205" height="425" alt="7.2　案例二：双臂机器人抓取笔筒并将笔放入其中 · 图 10" loading="lazy"></a></figure>
+<p><em>图 10　论文 Figure 5(a)。双臂机器人在抓空、碰撞风险和物体滑落后，重新规划并完成任务。</em></p>
+<p>任务指令：</p>
+<blockquote>一只手拿起笔筒，另一只手将所有笔放入笔筒，然后放下笔筒。</blockquote>
+<p>图中的颜色与前面介绍的三个阶段完全对应。</p>
+<ul><li>蓝色：Write，更新世界状态。</li><li>橙色：Validate，动作预验证。</li><li>绿色：Correct，实际执行与反馈纠错。</li><li>红叉：发现异常或动作被拒绝。</li><li>绿勾：动作通过或目标完成。</li></ul>
+<p>我们从左到右逐帧分析。</p>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 16" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">画面</th><th scope="col" class="left">实际发生的事情</th><th scope="col" class="left">对应模块</th></tr></thead><tbody><tr><td class="left">第 1 帧</td><td class="left">识别笔筒，调用 <code>scene.add()</code></td><td class="left">Write</td></tr><tr><td class="left">第 2 帧</td><td class="left">夹爪开口只有 0.8 mm，发现抓空，重新抓取</td><td class="left">Correct</td></tr><tr><td class="left">第 3 帧</td><td class="left">双手分别抓住笔和笔筒，更新 <span class="katex" role="math" aria-label="H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span></td><td class="left">Write</td></tr><tr><td class="left">第 4 帧</td><td class="left">两条机械臂之间的间隙只有 1.9 mm，拒绝方案</td><td class="left">Validate</td></tr><tr><td class="left">第 5 帧</td><td class="left">机械臂连杆距离已经插入的笔只有 2 mm，拒绝方案</td><td class="left">Validate</td></tr><tr><td class="left">第 6 帧</td><td class="left">运输过程中发现笔滑落，停止运动</td><td class="left">Correct</td></tr><tr><td class="left">第 7 帧</td><td class="left">重新定位掉落的笔，并交换双手分工</td><td class="left">Write / 重新规划</td></tr><tr><td class="left">第 8 帧</td><td class="left">所有笔成功放入笔筒，笔筒放回桌面</td><td class="left">任务完成</td></tr></tbody></table></div>
+<p>这个案例最有价值的地方，是展示了三个不同层次的能力。</p>
+<h4 class="level-4" id="section-61">第一层：发现抓取失败</h4>
+<p>机器人通过夹爪开口测量知道自己没有抓住笔。</p>
+<h4 class="level-4" id="section-62">第二层：提前发现碰撞风险</h4>
+<p>机器人在运动之前发现两条机械臂距离过近，及时修改轨迹。</p>
+<h4 class="level-4" id="section-63">第三层：改变任务执行策略</h4>
+<p>笔滑落后，系统可以重新观察环境，交换双手的操作分工，然后继续完成任务。</p>
+<p>前两层主要依靠物理测量和控制逻辑，第三层则需要大模型具备任务理解和重新规划能力。</p>
+<hr>
+<h3 class="level-3" id="section-64">7.3　案例三：从水果盘中取出放错位置的饮料罐</h3>
+<figure class="fig" style="max-width:2205px"><a class="open-figure" href="fig-11.png" title="放大查看"><img src="fig-11.png" width="2205" height="392" alt="7.3　案例三：从水果盘中取出放错位置的饮料罐 · 图 11" loading="lazy"></a></figure>
+<p><em>图 11　论文 Figure 5(b)。单臂机器人通过环境理解、碰撞预验证和重新抓取完成任务。</em></p>
+<p>任务指令：</p>
+<blockquote>有一个物体放错了容器，请将它移动到正确的位置。</blockquote>
+<p>这个任务甚至没有直接告诉机器人应该抓取什么。</p>
+<p>机器人需要自行理解：</p>
+<ul><li>水果盘里应该放水果。</li><li>饮料罐应该和其他饮料罐放在一起。</li><li>水果盘中的饮料罐属于放错位置的物体。</li></ul>
+<p>接着开始执行物理操作。</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 17" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">步骤</th><th scope="col" class="left">系统行为</th></tr></thead><tbody><tr><td class="left">①</td><td class="left">注册托盘、水果盘、橙子、柠檬等物体</td></tr><tr><td class="left">②</td><td class="left">发现候选抓取姿态距离橙子只有 1 mm，拒绝并修改</td></tr><tr><td class="left">③</td><td class="left">第一次抓取开口为 78.7 mm，结合视觉判断抓取偏心</td></tr><tr><td class="left">④</td><td class="left">松开并重新抓取，开口为 70.9 mm，确认持有饮料罐</td></tr><tr><td class="left">⑤</td><td class="left">验证将饮料罐放入托盘的运动轨迹</td></tr><tr><td class="left">⑥</td><td class="left">完成放置，饮料罐与其他饮料罐归类到一起</td></tr></tbody></table></div>
+<p>这个案例很好地展示了 HERON-WorldRUA 的模块分工。</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 18" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">能力</th><th scope="col" class="left">负责模块</th></tr></thead><tbody><tr><td class="left">识别放错位置的物体</td><td class="left">视觉语言模型</td></tr><tr><td class="left">判断物体应该放在哪里</td><td class="left">视觉语言模型</td></tr><tr><td class="left">测量饮料罐的三维位置</td><td class="left">视觉几何工具</td></tr><tr><td class="left">避免碰撞旁边的橙子</td><td class="left">世界模型与运动检查</td></tr><tr><td class="left">判断是否抓偏</td><td class="left">腕部视觉与抓取反馈</td></tr><tr><td class="left">重新规划抓取</td><td class="left">智能体程序与视觉语言模型</td></tr><tr><td class="left">执行关节运动</td><td class="left">运动控制器</td></tr></tbody></table></div>
+<p>这些模块分别解决自己擅长的问题，最终共同完成一个开放指令任务。</p>
+<hr>
+<h2 class="level-2" id="section-65">第八章　WorldRUA 是如何训练的？为什么可以零样本泛化？</h2>
+<h3 class="level-3" id="section-66">8.1　它是否需要重新训练一个机器人模型？</h3>
+<p>WorldRUA 的核心特点之一，是在本研究的机器人控制系统中使用冻结的视觉语言模型。</p>
+<p>论文报告使用 GPT-6-Astra，所读取的开源仓库版本使用 GPT-6.2 Astra 作为规划模型。</p>
+<p>这里的冻结意味着，在机器人执行任务时，不更新大模型的神经网络参数。</p>
+<p>系统主要依赖以下几类已有能力和工程组件。</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 19" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">组件</th><th scope="col" class="left">能力来源</th></tr></thead><tbody><tr><td class="left">视觉语言模型</td><td class="left">已有的大规模多模态预训练</td></tr><tr><td class="left">任务理解与程序生成</td><td class="left">大模型已有的推理和代码能力</td></tr><tr><td class="left">机器人本体模型 <span class="katex" role="math" aria-label="B"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span></span></span></span></td><td class="left">URDF、硬件参数、相机标定</td></tr><tr><td class="left">三维几何测量</td><td class="left">传统计算机视觉与几何算法</td></tr><tr><td class="left">逆向运动学</td><td class="left">机器人运动学计算</td></tr><tr><td class="left">运动规划</td><td class="left">cuRobo 等规划工具与控制算法</td></tr><tr><td class="left">碰撞检查</td><td class="left">显式几何计算</td></tr><tr><td class="left">夹爪开口检测</td><td class="left">根据机器人结构建立的标定数据</td></tr><tr><td class="left">在线纠错</td><td class="left">控制逻辑、视觉反馈和重新规划</td></tr></tbody></table></div>
+<p>因此，WorldRUA 并没有一个类似 JEPA 的未来特征预测损失，也没有一个专门针对这些操作任务训练的动作生成网络。</p>
+<p>它的研究重点主要是如何组织这些能力，让它们共同构成一个可靠的操作系统。</p>
+<hr>
+<h3 class="level-3" id="section-67">8.2　Task Level 与 Capability Level</h3>
+<p>回到第一章的论文整体架构。</p>
+<p>作者将整个系统划分为两个层次。</p>
+<h4 class="level-4" id="section-68">Task Level：任务层</h4>
+<p>负责告诉机器人，本次需要完成什么任务。</p>
+<p>论文中的任务层可以包含：</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 20" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">内容</th><th scope="col" class="left">示例</th></tr></thead><tbody><tr><td class="left">Instruction，任务指令</td><td class="left">将面包片放入吐司机</td></tr><tr><td class="left">Criterion，成功标准</td><td class="left">所有面包片都需要正确放入插槽</td></tr><tr><td class="left">Hints，可选提示</td><td class="left">先完成面包片放置，再操作控制杆</td></tr></tbody></table></div>
+<p>其中，可选提示最多五条，不能包含预先设置好的位置、长度、角度等数值参数。</p>
+<h4 class="level-4" id="section-69">Capability Level：能力层</h4>
+<p>负责机器人通用的执行能力。</p>
+<p>例如：</p>
+<ul><li>多视角图像测量。</li><li>三维空间定位。</li><li>抓取姿态计算。</li><li>逆向运动学。</li><li>路径规划。</li><li>碰撞检查。</li><li>手持物体跟踪。</li><li>抓取失败恢复。</li></ul>
+<p>这些能力可以在不同任务之间重复使用。</p>
+<p>论文版本允许可选的定性提示。公开仓库主分支中的 <code>task_text.py</code> 则使用评测环境提供的任务指令和官方描述，并明确不在仓库内保存逐任务提示。</p>
+<hr>
+<h3 class="level-3" id="section-70">8.3　为什么能够跨机器人泛化？</h3>
+<p>观察官方架构图左下角，可以看到不同类型的机器人通过一条标记为 <code>Swap B</code> 的箭头接入同一套系统。</p>
+<p>这就是显式世界状态设计带来的重要优势。</p>
+<p>假设之前使用的是双臂六自由度机器人。</p>
+<p>现在更换为单臂七自由度机器人。</p>
+<p>需要改变的主要内容包括：</p>
+<ul><li>机器人关节数量。</li><li>连杆长度和连接方式。</li><li>关节运动范围。</li><li>夹爪结构。</li><li>相机安装位置。</li><li>本体碰撞几何。</li><li>对应平台的控制接口和传感器适配。</li></ul>
+<p>这些信息主要集中在机器人本体模型 <span class="katex" role="math" aria-label="B"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span></span></span></span> 及平台适配层中。</p>
+<p>而其他部分，例如：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>找到目标物体
+测量三维位置
+维护 G 和 H
+生成候选动作
+检查动作是否碰撞
+根据执行结果进行纠错</code></pre></div>
+<p>仍然可以沿用。</p>
+<p>这使系统能够将机器人硬件差异和通用任务规划能力分离开来。</p>
+<p>不过，跨机器人零样本迁移依然需要正确的硬件描述、相机标定与控制接口，不能理解为任意机器人接入后都无需适配。</p>
+<hr>
+<h2 class="level-2" id="section-71">第九章　实验结果：这套架构究竟有没有用？</h2>
+<h3 class="level-3" id="section-72">9.1　RoboDojo 综合评测</h3>
+<p>下面是论文中的原始实验结果。</p>
+<figure class="fig" style="max-width:1618px"><a class="open-figure" href="fig-12.png" title="放大查看"><img src="fig-12.png" width="1618" height="841" alt="9.1　RoboDojo 综合评测 · 图 12" loading="lazy"></a></figure>
+<p><em>图 12　论文 Table 1。作者报告的 RoboDojo-Sim 五个能力维度评测结果。</em></p>
+<p>五个评测维度分别为：</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 21" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">维度</th><th scope="col" class="left">主要考察能力</th></tr></thead><tbody><tr><td class="left">Generalization</td><td class="left">泛化能力</td></tr><tr><td class="left">Precision</td><td class="left">精密操作能力</td></tr><tr><td class="left">Long-Horizon</td><td class="left">长流程任务完成能力</td></tr><tr><td class="left">Memory</td><td class="left">任务内记忆能力</td></tr><tr><td class="left">Open</td><td class="left">开放式任务理解与执行能力</td></tr></tbody></table></div>
+<p>提取其中几个有代表性的方法。</p>
+<div class="sheet cols-7" tabindex="0" role="region" aria-label="表 22" style="--mw:1169px"><table><colgroup><col style="width:14.2857%"><col style="width:14.2857%"><col style="width:14.2857%"><col style="width:14.2857%"><col style="width:14.2857%"><col style="width:14.2857%"><col style="width:14.2857%"></colgroup><thead><tr><th scope="col" class="left">方法</th><th scope="col" class="right">泛化</th><th scope="col" class="right">精密操作</th><th scope="col" class="right">长流程</th><th scope="col" class="right">记忆</th><th scope="col" class="right">开放任务</th><th scope="col" class="right">平均成功率</th></tr></thead><tbody><tr><td class="left">GPT-6-Astra 直接控制基线</td><td class="right">30.50%</td><td class="right">4.00%</td><td class="right">8.25%</td><td class="right">38.67%</td><td class="right">31.00%</td><td class="right">22.48%</td></tr><tr><td class="left">PyRUA-Lean</td><td class="right">43.17%</td><td class="right">38.25%</td><td class="right">43.75%</td><td class="right">68.33%</td><td class="right">58.25%</td><td class="right">50.35%</td></tr><tr><td class="left">Q0-Preview</td><td class="right">58.67%</td><td class="right">58.50%</td><td class="right">58.50%</td><td class="right">93.67%</td><td class="right">75.00%</td><td class="right">68.87%</td></tr><tr><td class="left">WorldRUA，无额外提示</td><td class="right">58.10%</td><td class="right">62.85%</td><td class="right">64.24%</td><td class="right">98.15%</td><td class="right">75.35%</td><td class="right">71.74%</td></tr><tr><td class="left"><strong>WorldRUA，完整版本</strong></td><td class="right"><strong>62.50%</strong></td><td class="right"><strong>68.40%</strong></td><td class="right"><strong>65.97%</strong></td><td class="right"><strong>100.00%</strong></td><td class="right"><strong>75.35%</strong></td><td class="right"><strong>74.44%</strong></td></tr></tbody></table></div>
+<p>最值得关注的是同一个基础大模型在不同系统中的表现。</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="22.48%→71.74%"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8056em; vertical-align: -0.0556em;"></span><span class="mord">22.48%</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.8056em; vertical-align: -0.0556em;"></span><span class="mord">71.74%</span></span></span></span></div>
+<p>提升了：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="49.26 个百分点"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord">49.26</span><span class="mord text"><span class="mord"> </span><span class="mord cjk_fallback">个百分点</span></span></span></span></span></div>
+<p>其中，精密操作成功率从：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="4.00%→62.85%"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8056em; vertical-align: -0.0556em;"></span><span class="mord">4.00%</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.8056em; vertical-align: -0.0556em;"></span><span class="mord">62.85%</span></span></span></span></div>
+<p>这说明，在该实验设置下，围绕基础大模型构建的几何测量、动作验证和闭环执行系统，对机器人最终表现有非常大的影响。</p>
+<p>当然，这组对比包含整套智能体系统的差异，具体模块的贡献还需要看下面的消融实验。</p>
+<hr>
+<h3 class="level-3" id="section-73">9.2　消融实验：哪个模块最重要？</h3>
+<p>这是我认为整篇论文中最值得认真研究的一张表。</p>
+<figure class="fig" style="max-width:1110px"><a class="open-figure" href="fig-13.png" title="放大查看"><img src="fig-13.png" width="1110" height="475" alt="9.2　消融实验：哪个模块最重要？ · 图 13" loading="lazy"></a></figure>
+<p><em>图 13　论文 Table 3。分别移除手持物体状态、动作预验证和腕部纠错机制后的实验结果。</em></p>
+<p>为了公平比较，以无额外提示的 WorldRUA 为基础。</p>
+<div class="sheet cols-5" tabindex="0" role="region" aria-label="表 23" style="--mw:860px"><table><colgroup><col style="width:20.0000%"><col style="width:20.0000%"><col style="width:20.0000%"><col style="width:20.0000%"><col style="width:20.0000%"></colgroup><thead><tr><th scope="col" class="left">实验设置</th><th scope="col" class="right">普通操作</th><th scope="col" class="right">精确配合</th><th scope="col" class="right">平均成功率</th><th scope="col" class="right">相对于完整能力层</th></tr></thead><tbody><tr><td class="left">完整能力层，无提示</td><td class="right">82.3%</td><td class="right">40.8%</td><td class="right">71.74%</td><td class="right">—</td></tr><tr><td class="left">移除手持物体状态 <span class="katex" role="math" aria-label="H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span></td><td class="right">80.6%</td><td class="right">34.7%</td><td class="right">69.18%</td><td class="right">−2.56 个百分点</td></tr><tr><td class="left">移除零步预验证</td><td class="right">77.9%</td><td class="right">35.4%</td><td class="right">67.31%</td><td class="right">−4.43 个百分点</td></tr><tr><td class="left">移除腕部测量与反射</td><td class="right">74.8%</td><td class="right">31.2%</td><td class="right">63.68%</td><td class="right">−8.06 个百分点</td></tr></tbody></table></div>
+<h4 class="level-4" id="section-74">结论一：手持物体建模对精密装配非常重要</h4>
+<p>移除 <span class="katex" role="math" aria-label="H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span> 后：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="40.8%→34.7%"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8056em; vertical-align: -0.0556em;"></span><span class="mord">40.8%</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.8056em; vertical-align: -0.0556em;"></span><span class="mord">34.7%</span></span></span></span></div>
+<p>精确配合成功率下降了 6.1 个百分点。</p>
+<p>这与第三章讲过的原理完全对应。</p>
+<p>如果机器人无法准确表示手中物体相对于夹爪的位置，就很难将物体正确对准插槽或孔位。</p>
+<h4 class="level-4" id="section-75">结论二：动作执行之前的验证确实能够减少失败</h4>
+<p>论文报告系统共进行了：</p>
+<ul><li>9,566 次零步预验证。</li><li>拦截了 711 次潜在碰撞。</li></ul>
+<p>这些候选动作在执行之前就已经被发现存在问题。</p>
+<h4 class="level-4" id="section-76">结论三：在线反馈是这组消融中影响最大的组件</h4>
+<p>移除腕部测量和运动层反射后，平均成功率下降 8.06 个百分点。</p>
+<p>这说明，即使机器人已经拥有结构化的三维环境和运动规划能力，实际执行过程中仍然存在大量无法完全提前预测的偏差。</p>
+<p>因此，实时了解自己究竟做成了什么，与提前规划同样重要。</p>
+<h4 class="level-4" id="section-77">还有一个非常有意思的现象</h4>
+<p>加入额外任务提示之后：</p>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 24" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">能力</th><th scope="col" class="right">无提示</th><th scope="col" class="right">有提示</th></tr></thead><tbody><tr><td class="left">普通操作</td><td class="right">82.3%</td><td class="right">86.7%</td></tr><tr><td class="left">精确配合</td><td class="right">40.8%</td><td class="right">37.5%</td></tr></tbody></table></div>
+<p>额外的语言提示提高了普通多阶段任务的表现，却没有改善精密配合任务。</p>
+<p>这进一步说明，语言策略和物理精度解决的是不同层次的问题。</p>
+<p>告诉机器人“先对准，再插入”，并不能自动消除毫米级定位误差。</p>
+<hr>
+<h3 class="level-3" id="section-78">9.3　跨机器人与跨环境实验</h3>
+<p>论文还在 RoboVoLo 上进行了跨机器人迁移实验。</p>
+<p>使用单臂 Franka Panda，测试 126 个此前未见的任务，并关闭额外任务层。</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 25" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">方法</th><th scope="col" class="right">总体成功率</th></tr></thead><tbody><tr><td class="left">π0.5</td><td class="right">12.6%</td></tr><tr><td class="left">DreamZero</td><td class="right">8.8%</td></tr><tr><td class="left">CaP-X</td><td class="right">9.8%</td></tr><tr><td class="left">VoLoAgent</td><td class="right">41.8%</td></tr><tr><td class="left"><strong>WorldRUA</strong></td><td class="right"><strong>89.7%</strong></td></tr></tbody></table></div>
+<p>而我读取到的官方仓库版本进一步报告了五个仿真基准上的结果。</p>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 26" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">仿真基准</th><th scope="col" class="left">机器人类型</th><th scope="col" class="right">仓库报告成功率</th></tr></thead><tbody><tr><td class="left">RoboDojo</td><td class="left">双臂机器人</td><td class="right">82.81%</td></tr><tr><td class="left">RoboTwin 2.0</td><td class="left">双臂机器人</td><td class="right">90.90%</td></tr><tr><td class="left">RoboVoLo</td><td class="left">单臂机器人</td><td class="right">96.42%</td></tr><tr><td class="left">LIBERO-Pro</td><td class="left">单臂机器人</td><td class="right">96.25%</td></tr><tr><td class="left">RoboCasa 365</td><td class="left">移动底盘、升降躯干与机械臂</td><td class="right">82.00%</td></tr></tbody></table></div>
+<p><strong>为什么仓库中的 82.81% 和论文中的 74.44% 不一样？</strong></p>
+<p>两者对应不同版本及评测口径。</p>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 27" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">比较项目</th><th scope="col" class="left">论文 Preview</th><th scope="col" class="left">开源仓库版本</th></tr></thead><tbody><tr><td class="left">规划基础模型</td><td class="left">GPT-6-Astra</td><td class="left">GPT-6.2 Astra</td></tr><tr><td class="left">RoboDojo 平均方式</td><td class="left">五个维度</td><td class="left">榜单四个维度，不包含 Open</td></tr><tr><td class="left">任务描述机制</td><td class="left">成功标准及可选提示</td><td class="left">评测环境的官方任务描述</td></tr><tr><td class="left">控制能力</td><td class="left">论文中的三阶段闭环</td><td class="left">进一步扩展全身运动、移动底盘等</td></tr><tr><td class="left">报告成功率</td><td class="left">74.44%</td><td class="left">82.81%</td></tr></tbody></table></div>
+<p>因此，不能简单将两者相减，作为某个模块带来的性能提升。</p>
+<p>上述结果均为论文或仓库作者报告的仿真实验结果，尚不能直接等同于真实机器人部署成功率。</p>
+<hr>
+<h2 class="level-2" id="section-79">第十章　HERON-WorldRUA 与 JEPA、Dreamer、PhysBrain 有什么区别？</h2>
+<p>这一章可以帮助你将之前学习过的世界模型和具身智能架构串联起来。</p>
+<h3 class="level-3" id="section-80">10.1　它究竟算不算世界模型？</h3>
+<p>算。</p>
+<p>但这里需要建立一个更加完整的世界模型概念。</p>
+<p>世界模型既可以通过神经网络学习，也可以通过显式的数学、几何和物理结构构建，还可以将两者结合。</p>
+<h4 class="level-4" id="section-81">第一类：学习式世界模型</h4>
+<p>以此前介绍过的 DINO-WM、V-JEPA 2-AC、Dreamer 4 为例。</p>
+<p>其动作条件预测过程可以抽象为：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="z^t+1=Fθ(zt,at)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.9028em; vertical-align: -0.2083em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.6944em;"><span style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="mord mathnormal" style="margin-right: 0.044em;">z</span></span><span style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="accent-body" style="left: -0.1944em;"><span class="mord">^</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: -0.044em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2083em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.1389em;">F</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3361em;"><span style="top: -2.55em; margin-left: -0.1389em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right: 0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.044em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></div>
+<p>模型根据当前世界表示和候选动作，预测未来的世界表示。</p>
+<p>这里的物理规律和环境变化规律主要通过训练获得。</p>
+<h4 class="level-4" id="section-82">第二类：显式几何世界模型</h4>
+<p>HERON-WorldRUA 首先建立：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="St=(B,Gt,Ht)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8333em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.0576em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.0813em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></div>
+<p>然后根据当前状态和候选动作，计算：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="Q=MotionPlan(St,at)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8778em; vertical-align: -0.1944em;"></span><span class="mord mathnormal">Q</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord text"><span class="mord">MotionPlan</span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.0576em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></div>
+<p>其中 <span class="katex" role="math" aria-label="Q"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8778em; vertical-align: -0.1944em;"></span><span class="mord mathnormal">Q</span></span></span></span> 是候选关节运动轨迹。</p>
+<p>再通过机器人运动学和碰撞计算，判断：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="Feasible=Check(St,Q)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6944em;"></span><span class="mord text"><span class="mord">Feasible</span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord text"><span class="mord">Check</span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.0576em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal">Q</span><span class="mclose">)</span></span></span></span></div>
+<p>最后，根据实际观测更新状态：</p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="St+1=Update(St,at,ot+1)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8917em; vertical-align: -0.2083em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: -0.0576em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2083em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord text"><span class="mord">Update</span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.0576em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal">o</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2083em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></div>
+<p>这些公式是对系统工作过程的概括。</p>
+<p>两类方法都可以回答某种形式的反事实问题：</p>
+<blockquote>如果机器人执行这个动作，可能会发生什么？</blockquote>
+<p>但 WorldRUA 能够提前计算的内容主要集中在运动学、几何可达性、扫掠空间和碰撞风险。</p>
+<p>它没有完整学习任意物体受到作用力之后的复杂物理演化，也不会生成未来视频帧。</p>
+<hr>
+<h3 class="level-3" id="section-83">10.2　与此前几种模型的架构对比</h3>
+<div class="sheet cols-6" tabindex="0" role="region" aria-label="表 28" style="--mw:1050px"><table><colgroup><col style="width:16.6667%"><col style="width:16.6667%"><col style="width:16.6667%"><col style="width:16.6667%"><col style="width:16.6667%"><col style="width:16.6667%"></colgroup><thead><tr><th scope="col" class="left">对比维度</th><th scope="col" class="left">V-JEPA 2-AC</th><th scope="col" class="left">Dreamer 4</th><th scope="col" class="left">DINO-WM</th><th scope="col" class="left">PhysBrain 1.5</th><th scope="col" class="left">HERON-WorldRUA</th></tr></thead><tbody><tr><td class="left">核心路线</td><td class="left">动作条件潜在预测</td><td class="left">学习世界动力学与想象训练</td><td class="left">视觉特征世界模型</td><td class="left">统一理解、动作和未来预测</td><td class="left">显式几何世界模型与智能体</td></tr><tr><td class="left">世界表示</td><td class="left">视频潜在特征</td><td class="left">学习得到的潜在状态</td><td class="left">DINO 视觉特征</td><td class="left">多模态序列表示</td><td class="left"><span class="katex" role="math" aria-label="B,G,H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.8778em; vertical-align: -0.1944em;"></span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal">G</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span></td></tr><tr><td class="left">如何获得世界知识</td><td class="left">视频与机器人交互训练</td><td class="left">训练世界动力学</td><td class="left">离线交互数据训练</td><td class="left">人类视频、机器人及仿真数据</td><td class="left">几何计算、机器人结构和基础模型</td></tr><tr><td class="left">如何预测未来</td><td class="left">预测未来潜在特征</td><td class="left">在世界模型中展开未来</td><td class="left">预测未来视觉特征</td><td class="left">生成未来视觉等目标序列</td><td class="left">计算候选运动轨迹与几何后果</td></tr><tr><td class="left">如何得到动作</td><td class="left">潜在空间规划</td><td class="left">策略学习等</td><td class="left">目标驱动规划</td><td class="left">动作序列预测</td><td class="left">大模型生成程序与运动规划</td></tr><tr><td class="left">是否依赖额外机器人训练</td><td class="left">动作条件部分需要</td><td class="left">需要</td><td class="left">需要</td><td class="left">机器人能力适配需要</td><td class="left">该系统采用冻结模型，无新增策略训练</td></tr><tr><td class="left">是否显式表示物体尺寸</td><td class="left">通常不直接提供</td><td class="left">通常不直接提供</td><td class="left">通常不直接提供</td><td class="left">可通过模型能力进行预测</td><td class="left">直接维护</td></tr><tr><td class="left">是否能直接检查机械臂碰撞</td><td class="left">需额外机制</td><td class="left">需额外机制</td><td class="left">需额外机制</td><td class="left">需额外机制</td><td class="left">内置几何检查</td></tr></tbody></table></div>
+<p>注意，这几种方法的训练目标和评测任务不同，不能仅凭这张表进行全面性能排名。</p>
+<hr>
+<h3 class="level-3" id="section-84">10.3　与 PhysBrain 1.5 的区别尤其值得关注</h3>
+<p>假设同样需要将面包片放入吐司机。</p>
+<h4 class="level-4" id="section-85">PhysBrain 1.5 的思路</h4>
+<p>将大量视觉信息、语言信息、动作和未来变化编码成模型能够学习的序列。</p>
+<p>通过训练，让神经网络具备：</p>
+<ul><li>理解环境的能力。</li><li>生成机器人动作的能力。</li><li>预测未来环境变化的能力。</li></ul>
+<h4 class="level-4" id="section-86">HERON-WorldRUA 的思路</h4>
+<p>让已有的视觉语言模型理解任务，并使用外部工具：</p>
+<ul><li><code>look</code> 负责图像测量。</li><li><code>geom</code> 负责几何计算。</li><li><code>scene</code> 负责维护环境和手持物体。</li><li><code>robot</code> 负责试算与执行动作。</li><li>Controller 负责运动学计算和底层控制。</li></ul>
+<p>可以将两者的分工简化为：</p>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 29" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">问题</th><th scope="col" class="left">PhysBrain 1.5</th><th scope="col" class="left">HERON-WorldRUA</th></tr></thead><tbody><tr><td class="left">如何理解面包片？</td><td class="left">多模态模型</td><td class="left">视觉语言模型</td></tr><tr><td class="left">如何获得抓取位置？</td><td class="left">学习得到的空间理解与动作预测能力</td><td class="left">多视角视觉与三维几何计算</td></tr><tr><td class="left">如何生成动作？</td><td class="left">预测动作序列</td><td class="left">编写程序并调用运动规划器</td></tr><tr><td class="left">如何预判后果？</td><td class="left">学习式未来预测</td><td class="left">运动学及几何预验证</td></tr><tr><td class="left">如何应对失败？</td><td class="left">依赖具体策略与运行系统</td><td class="left">显式反馈、条件检查与重新规划</td></tr></tbody></table></div>
+<p>两者具有较强的互补性。</p>
+<p>一个优秀的具身基础模型，完全可以作为 WorldRUA 类系统中的规划模型或动作生成模块，再结合显式的几何约束和物理反馈提高可靠性。</p>
+<hr>
+<h2 class="level-2" id="section-87">第十一章　HERON-WorldRUA 目前的缺陷、优势与未来研究方向</h2>
+<h3 class="level-3" id="section-88">11.1　局限一：显式几何模型难以描述复杂物理变化</h3>
+<p>WorldRUA 的环境主要由包围盒、圆柱体等简单几何结构构成。</p>
+<p>对于下面这些物体，几何方法非常有效：</p>
+<ul><li>杯子。</li><li>盒子。</li><li>罐子。</li><li>刚性工具。</li><li>规则零件。</li></ul>
+<p>但对于复杂的非刚性物体，问题就会出现。</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 30" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">任务</th><th scope="col" class="left">显式几何模型难以解决的问题</th></tr></thead><tbody><tr><td class="left">折叠衣服</td><td class="left">布料持续变形和自遮挡</td></tr><tr><td class="left">倒水</td><td class="left">液体流动、飞溅和液面变化</td></tr><tr><td class="left">将物体塞入软包</td><td class="left">包体形变和内部接触</td></tr><tr><td class="left">拉动绳子</td><td class="left">柔性物体的形态与张力变化</td></tr><tr><td class="left">抓取易碎物体</td><td class="left">接触力和材料特性</td></tr></tbody></table></div>
+<p>官方仓库报告的部分低成功率任务也反映出这一问题。</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 31" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">任务</th><th scope="col" class="right">仓库报告成功率</th></tr></thead><tbody><tr><td class="left">将笔记本电脑和耳机放进狭窄软包</td><td class="right">4%</td></tr><tr><td class="left">倒水，标准环境</td><td class="right">20%</td></tr><tr><td class="left">折叠衣物，标准环境</td><td class="right">24%</td></tr></tbody></table></div>
+<p>从根本上来说，WorldRUA 擅长计算刚性物体在三维空间中的运动关系，而摩擦、形变、流体等复杂物理现象需要更加丰富的动力学模型。</p>
+<hr>
+<h3 class="level-3" id="section-89">11.2　局限二：几何模型的精度决定了验证能力的上限</h3>
+<p>假设机器人要求物体之间保持 3 mm 的安全间隙。</p>
+<p>但视觉测量本身存在 5 mm 的误差。</p>
+<p>那么，即使系统计算结果显示没有碰撞，也可能在实际运动过程中撞上物体。</p>
+<p>此外，使用三维包围盒近似物体还会产生两种问题。</p>
+<ul><li><strong>误拒绝</strong>：真实物体存在空隙，但包围盒将空隙填满，导致原本可行的路径被拒绝。</li><li><strong>漏检</strong>：物体几何信息不完整、没有注册某个障碍物，或者采样点没有覆盖碰撞区域。</li></ul>
+<p>尤其是在钥匙插锁、盲孔装配、螺纹旋入等任务中，外部轮廓无法充分表达内部接触结构。</p>
+<p>因此，动作验证的可靠程度始终受限于世界模型本身的准确程度。</p>
+<hr>
+<h3 class="level-3" id="section-90">11.3　局限三：缺少高精度力觉与触觉</h3>
+<p>视觉可以告诉机器人夹爪在哪里，物体在哪里。</p>
+<p>但很多操作还需要知道：</p>
+<ul><li>当前接触力是多少。</li><li>插入过程中是否出现卡滞。</li><li>物体是否即将滑落。</li><li>是否应该降低夹持力度。</li><li>应该向哪个方向进行柔顺调整。</li></ul>
+<p>WorldRUA 可以利用关节跟踪误差间接判断阻力，也可以通过视觉发现夹爪开口变化。</p>
+<p>但对于很多接触丰富的操作，这些信息仍然比较粗糙。</p>
+<p>未来更有价值的方向，是将其与以下能力结合：</p>
+<ul><li>六维力矩传感器。</li><li>高频触觉传感器。</li><li>阻抗控制。</li><li>柔顺控制。</li><li>滑移检测。</li></ul>
+<p>通过高频控制回路处理微小接触变化，由大模型负责较低频率的任务推理和策略调整。</p>
+<hr>
+<h3 class="level-3" id="section-91">11.4　局限四：推理与执行效率</h3>
+<p>WorldRUA 在完成任务时可能需要多次进行：</p>
+<ul><li>大模型推理。</li><li>Python 程序生成与执行。</li><li>图像分析。</li><li>多视角三维重建。</li><li>候选动作验证。</li><li>失败后的重新规划。</li></ul>
+<p>仓库报告不同基准上的平均单回合耗时约为 6.4～16 分钟。</p>
+<p>这说明其当前方案更加适合强调任务泛化、操作成功率和研究验证的场景。</p>
+<p>对于需要快速响应的任务，例如：</p>
+<ul><li>接住快速飞来的物体。</li><li>高速流水线分拣。</li><li>动态追踪。</li><li>连续灵巧手操作。</li></ul>
+<p>仍然存在明显的实时性挑战。</p>
+<hr>
+<h3 class="level-3" id="section-92">11.5　未来最值得关注的方向：显式世界模型与学习式世界模型结合</h3>
+<p>结合我们前面学习过的 JEPA、Dreamer、PhysBrain 等架构，我认为 WorldRUA 最值得深入研究的方向，是进一步构建混合式世界模型。</p>
+<p>不同模块承担不同类型的物理预测任务。</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 32" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">模块</th><th scope="col" class="left">适合解决的问题</th></tr></thead><tbody><tr><td class="left">视觉语言模型</td><td class="left">任务理解、常识推理、策略规划</td></tr><tr><td class="left">JEPA 类世界模型</td><td class="left">视觉表征、未来潜在状态预测</td></tr><tr><td class="left">学习式动力学模型</td><td class="left">物体运动、接触后果和复杂环境变化</td></tr><tr><td class="left">显式几何世界模型</td><td class="left">三维位置、尺寸、可达性和碰撞检查</td></tr><tr><td class="left">VLA 动作模型</td><td class="left">生成连续、流畅的机器人动作</td></tr><tr><td class="left">力觉与触觉控制</td><td class="left">高频接触反馈、柔顺操作、滑落恢复</td></tr></tbody></table></div>
+<p>仍然以面包片插入吐司机为例。</p>
+<p>一种可能的未来架构是：</p>
+<ol><li value="1">视觉语言模型理解用户需要完成的任务。</li><li value="2">VLA 根据当前观测生成多条候选动作轨迹。</li><li value="3">显式几何世界模型排除碰撞和不可达的方案。</li><li value="4">学习式世界模型预测剩余动作对物体造成的影响。</li><li value="5">选择更可能成功的动作轨迹。</li><li value="6">底层控制器结合触觉和力觉执行动作。</li><li value="7">根据新的观测更新显式状态与潜在状态。</li></ol>
+<p>这是基于现有技术特点推导出的研究方向，尚不属于这篇 HERON-WorldRUA 论文已经实现的完整架构。</p>
+<p>它有望同时利用神经网络处理复杂环境变化的能力，以及传统几何方法进行精确计算和约束验证的能力。</p>
+<hr>
+<h2 class="level-2" id="section-93">第十二章　总结：HERON-WorldRUA 最值得学习的是什么？</h2>
+<p>如果将整篇论文浓缩成六个核心问题，可以得到下面这张表。</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 33" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">核心问题</th><th scope="col" class="left">HERON-WorldRUA 的解决方式</th></tr></thead><tbody><tr><td class="left">机器人应该做什么？</td><td class="left">冻结视觉语言模型理解任务并编写程序</td></tr><tr><td class="left">机器人自己是什么结构？</td><td class="left">本体模型 <span class="katex" role="math" aria-label="B"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span></span></span></span></td></tr><tr><td class="left">周围有什么物体？</td><td class="left">RGB 三维测量与场景几何 <span class="katex" role="math" aria-label="G"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal">G</span></span></span></span></td></tr><tr><td class="left">手中拿着什么？</td><td class="left">手持物体状态 <span class="katex" role="math" aria-label="H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span></td></tr><tr><td class="left">执行这个动作是否可行？</td><td class="left">Zero-Step Dry Run 零步预验证</td></tr><tr><td class="left">如何知道动作是否真的成功？</td><td class="left">腕部视觉、关节反馈、运动反射与重新规划</td></tr></tbody></table></div>
+<p>整个系统可以通过三个核心表达式进行概括。</p>
+<p><strong>第一，建立显式世界状态。</strong></p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="St=(B,Gt,Ht)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 1.68em; vertical-align: -0.59em;"></span><span class="mord"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 1.09em;"><span style="top: -3.68em;"><span class="pstrut" style="height: 3.68em;"></span><span class="boxpad"><span class="mord"><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.0576em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.0813em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span><span style="top: -3.09em;"><span class="pstrut" style="height: 3.68em;"></span><span class="stretchy fbox" style="height: 1.68em; border-style: solid; border-width: 0.04em;"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.59em;"><span></span></span></span></span></span></span></span></span></div>
+<p><strong>第二，在执行之前验证候选动作。</strong></p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="Result=Check(St,at)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 1.68em; vertical-align: -0.59em;"></span><span class="mord"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 1.09em;"><span style="top: -3.68em;"><span class="pstrut" style="height: 3.68em;"></span><span class="boxpad"><span class="mord"><span class="mord"><span class="mord text"><span class="mord">Result</span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mord text"><span class="mord">Check</span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.0576em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span><span style="top: -3.09em;"><span class="pstrut" style="height: 3.68em;"></span><span class="stretchy fbox" style="height: 1.68em; border-style: solid; border-width: 0.04em;"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.59em;"><span></span></span></span></span></span></span></span></span></div>
+<p><strong>第三，根据实际执行反馈修正世界状态。</strong></p>
+<div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="St+1=Update(St,at,ot+1)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 1.68em; vertical-align: -0.59em;"></span><span class="mord"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 1.09em;"><span style="top: -3.68em;"><span class="pstrut" style="height: 3.68em;"></span><span class="boxpad"><span class="mord"><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: -0.0576em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2083em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mord text"><span class="mord">Update</span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right: 0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: -0.0576em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right: 0.1667em;"></span><span class="mord"><span class="mord mathnormal">o</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2083em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span><span style="top: -3.09em;"><span class="pstrut" style="height: 3.68em;"></span><span class="stretchy fbox" style="height: 1.68em; border-style: solid; border-width: 0.04em;"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.59em;"><span></span></span></span></span></span></span></span></span></div>
+<p>如果说，之前学习的 JEPA、Dreamer 4 等方法主要研究的是：</p>
+<blockquote>如何让神经网络学习世界的表示，并预测世界将如何变化？</blockquote>
+<p>那么，HERON-WorldRUA 进一步提出了一个非常实际的问题：</p>
+<blockquote>当大模型已经具备相当强的理解和推理能力时，我们应该如何为它提供一个可以测量、可以计算、可以验证、可以纠错的物理世界？</blockquote>
+<p><strong>HERON-WorldRUA 最有价值的贡献，是将大模型的高层推理能力、显式的物理世界状态、传统机器人运动规划和在线执行反馈，组织成了一套能够协同工作的系统。</strong></p>
+<p>这也为具身智能提供了一条很有研究价值的路线——将一部分可以通过可靠数学计算解决的物理问题交给几何和控制算法，让神经网络集中处理更加开放、复杂且难以明确建模的问题。</p>
+<hr>
+<h3 class="level-3" id="section-94">参考资料与源码索引</h3>
+<p>如果准备进一步深入研究，建议按照以下顺序阅读。</p>
+<div class="sheet cols-2" tabindex="0" role="region" aria-label="表 34" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">资料</th><th scope="col" class="left">重点阅读内容</th></tr></thead><tbody><tr><td class="left"><a href="https://arxiv.org/pdf/2612.29099" target="_blank" rel="noopener noreferrer">HERON-WorldRUA 论文 PDF</a></td><td class="left">第 3～5 章，尤其是 Figure 4、Figure 5 和 Table 3</td></tr><tr><td class="left"><a href="https://github.com/Noetix-Robotics/HERON-WorldRUA" target="_blank" rel="noopener noreferrer">官方开源仓库</a></td><td class="left">系统整体架构、跨机器人适配与实验</td></tr><tr><td class="left"><a href="https://github.com/Noetix-Robotics/HERON-WorldRUA/blob/main/worldrua/base/body.py" target="_blank" rel="noopener noreferrer">body.py</a></td><td class="left">机器人本体模型 <span class="katex" role="math" aria-label="B"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0502em;">B</span></span></span></span></td></tr><tr><td class="left"><a href="https://github.com/Noetix-Robotics/HERON-WorldRUA/blob/main/worldrua/base/workspace/look.py" target="_blank" rel="noopener noreferrer">look.py</a></td><td class="left">图像区域提取与物体分割</td></tr><tr><td class="left"><a href="https://github.com/Noetix-Robotics/HERON-WorldRUA/blob/main/worldrua/base/workspace/geom.py" target="_blank" rel="noopener noreferrer">geom.py</a></td><td class="left">三角测量、三维重建、坐标变换、视觉伺服</td></tr><tr><td class="left"><a href="https://github.com/Noetix-Robotics/HERON-WorldRUA/blob/main/worldrua/base/workspace/scene.py" target="_blank" rel="noopener noreferrer">scene.py</a></td><td class="left">场景几何 <span class="katex" role="math" aria-label="G"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal">G</span></span></span></span> 与手持物体 <span class="katex" role="math" aria-label="H"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord mathnormal" style="margin-right: 0.0813em;">H</span></span></span></span></td></tr><tr><td class="left"><a href="https://github.com/Noetix-Robotics/HERON-WorldRUA/blob/main/worldrua/base/controller/scene_model.py" target="_blank" rel="noopener noreferrer">scene_model.py</a></td><td class="left">三维距离计算和手持物体采样</td></tr><tr><td class="left"><a href="https://github.com/Noetix-Robotics/HERON-WorldRUA/blob/main/worldrua/base/workspace/robot.py" target="_blank" rel="noopener noreferrer">robot.py</a></td><td class="left">动作预验证与执行接口</td></tr><tr><td class="left"><a href="https://github.com/Noetix-Robotics/HERON-WorldRUA/blob/main/worldrua/base/controller/executor.py" target="_blank" rel="noopener noreferrer">executor.py</a></td><td class="left">运动控制、轨迹执行与异常处理</td></tr><tr><td class="left"><a href="https://github.com/Noetix-Robotics/HERON-WorldRUA/blob/main/worldrua/base/gripper_gap.py" target="_blank" rel="noopener noreferrer">gripper_gap.py</a></td><td class="left">腕部视觉测量夹爪开口的完整实现</td></tr><tr><td class="left"><a href="https://github.com/Noetix-Robotics/HERON-WorldRUA/blob/main/worldrua/base/assets/prompt.md" target="_blank" rel="noopener noreferrer">规划模型的系统提示词</a></td><td class="left">大模型如何理解动作接口、构造目标位姿与规划操作</td></tr></tbody></table></div>
+<p><em>图源说明：论文原图来自 Baorui Ma 等人的 HERON-WorldRUA-Preview，论文页面标注采用 CC BY 4.0 许可。图 2、图 6、图 9 为结合论文和官方源码制作的中文辅助讲解图。</em></p></div>
+ <div class="next"><a href="../../index.html"><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg>Blog</a><a href="../torch1/index.html"><small><span class="zh">下一篇</span><span class="en" lang="en">Next</span> <svg class="ico i-arrow" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></small><span class="zh">Pytorch-1</span><span class="en" lang="en">Pytorch-1</span></a></div>
+ </article>
+ <aside><h3><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg><span class="zh">本篇目录</span><span class="en" lang="en">Contents</span></h3><button type="button" class="toc-btn" aria-expanded="false" aria-controls="contents"><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg><span class="zh">本篇目录</span><span class="en" lang="en">Contents</span></button><div id="contents" lang="zh-CN"><a href="#section-1" class="lvl-2">第一章　整体架构与工作原理</a><a href="#section-9" class="lvl-2">第二章　为什么要这样设计？现有机器人智能体的问题在哪里？</a><a href="#section-15" class="lvl-2">第三章　核心创新：用代码建立显式世界模型</a><a href="#section-26" class="lvl-2">第四章　Write：如何仅使用 RGB 图像建立三维世界模型？</a><a href="#section-33" class="lvl-2">第五章　Validate：机器人如何在动手之前验证动作？</a><a href="#section-43" class="lvl-2">第六章　Correct：机器人如何知道自己真的抓住了物体？</a><a href="#section-51" class="lvl-2">第七章　完整运行流程：一次机器人任务到底如何跑通？</a><a href="#section-65" class="lvl-2">第八章　WorldRUA 是如何训练的？为什么可以零样本泛化？</a><a href="#section-71" class="lvl-2">第九章　实验结果：这套架构究竟有没有用？</a><a href="#section-79" class="lvl-2">第十章　HERON-WorldRUA 与 JEPA、Dreamer、PhysBrain 有什么区别？</a><a href="#section-87" class="lvl-2">第十一章　HERON-WorldRUA 目前的缺陷、优势与未来研究方向</a><a href="#section-93" class="lvl-2">第十二章　总结：HERON-WorldRUA 最值得学习的是什么？</a></div><button class="copy" type="button" hidden><svg class="ico i-copy" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg><span class="zh">复制本文链接</span><span class="en" lang="en">Copy link</span></button><span class="copy-status" role="status"></span></aside>
+ </div>
+</main><footer class="wrap foot">
+<span>© 2026 UrJohnnyPi</span>
+<a href="#top" aria-label="回到顶部" data-aria="Back to top"><svg class="ico i-up" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-6 6 6-6 6 6"/></svg></a></footer>
+</body></html>

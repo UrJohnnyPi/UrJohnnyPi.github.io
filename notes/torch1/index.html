@@ -1,0 +1,2177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Pytorch-1 · 李晓龙</title>
+<meta name="description" content="Pytorch-1">
+<link rel="canonical" href="https://urjohnnypi.github.io/notes/torch1/">
+<link rel="icon" href="../../assets/plane.svg" type="image/svg+xml">
+<script>(()=>{const d=document.documentElement;try{d.dataset.theme=localStorage.getItem('xl-theme')||'light';if((new URLSearchParams(location.search).get('lang')||localStorage.getItem('xl-lang'))==='en')d.lang='en'}catch{}})()</script>
+
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/site.js"></script>
+</head>
+<body class="reader" id="top" data-title="Pytorch-1 · Xiaolong Li">
+<a class="skip" href="#main"><span class="zh">跳到正文</span><span class="en" lang="en">Skip to content</span></a>
+<header class="mast">
+ <div class="wrap bar">
+ <a class="brand" aria-label="Blog" href="../../index.html"><img src="../../assets/plane.svg" width="35" height="33" alt=""></a>
+ <nav aria-label="Main"><a href="../../index.html" aria-current="page">Blog</a><a href="../../about/index.html">About</a></nav>
+ <span class="sep"></span>
+ <button type="button" class="language" aria-label="Switch to English" data-aria="切换到中文"><svg class="ico i-globe" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.6"/><ellipse cx="12" cy="12" rx="4.2" ry="9.6"/><path d="M3 12h18"/></svg><span class="zh">English</span><span class="en" lang="en">中文</span></button>
+ <button type="button" class="round theme" aria-label="切换深色模式"><svg class="ico i-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14A9.2 9.2 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg class="ico i-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"/></svg></button>
+ </div>
+ <div class="reading-progress"></div>
+</header>
+<main class="wrap" id="main">
+ <div class="crumb"><a href="../../index.html"><svg class="ico i-back" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg>Blog</a><span>/</span><a href="../../index.html#torch"><span class="zh">7_Pytorch</span><span class="en" lang="en">7_Pytorch</span></a></div>
+ <div class="column">
+ <article class="note-torch1"><h1><span class="zh">Pytorch-1</span><span class="en" lang="en">Pytorch-1</span></h1>
+ <div class="meta"><span><span class="zh">李晓龙</span><span class="en" lang="en">Xiaolong Li · Chinese original</span></span><a class="source-link" href="https://my.feishu.cn/docx/ERY4dpkfLo8M9pxLL9MccsvEnEf" target="_blank" rel="noopener noreferrer"><span class="zh">飞书原文</span><span class="en" lang="en">Open in Feishu</span><svg class="ico i-out" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+ <div class="prose source-text" lang="zh-CN"><h2 class="level-2" id="section-1">PyTorch 张量（Tensor）入门笔记</h2>
+<blockquote>适用场景：PyTorch 初学者快速上手张量的创建、属性、索引、运算及与 NumPy 的互操作。  <br>所有输出结果均基于 CPU 环境，随机数部分因版本不同可能略有差异。</blockquote>
+<hr>
+<h3 class="level-3" id="section-2">一、张量是什么？</h3>
+<p><strong>张量（Tensor）本质上就是多维数组</strong>，它是 PyTorch 中所有数据的载体。</p>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 1" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">维度</th><th scope="col" class="left">名称</th><th scope="col" class="left">示例</th></tr></thead><tbody><tr><td class="left">0维</td><td class="left">标量（Scalar）</td><td class="left">一个数，如 <code>5</code></td></tr><tr><td class="left">1维</td><td class="left">向量（Vector）</td><td class="left">一行数，如 <code>[1, 2, 3]</code></td></tr><tr><td class="left">2维</td><td class="left">矩阵（Matrix）</td><td class="left">表格，如 <code>[[1,2], [3,4]]</code></td></tr><tr><td class="left">N维</td><td class="left">张量</td><td class="left">深度学习数据，如 <code>[批次, 通道, 高, 宽]</code></td></tr></tbody></table></div>
+<blockquote>💡 <strong>通俗理解</strong>：张量就是“跑在 GPU 上的 NumPy 数组”，它比 NumPy 更强大——支持 <strong>GPU 加速</strong>和<strong>自动求导</strong>。</blockquote>
+<hr>
+<h3 class="level-3" id="section-3">二、环境准备</h3>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>import torch
+import numpy as np</code></pre></div>
+<hr>
+<h3 class="level-3" id="section-4">三、张量的创建方式（⭐重点）</h3>
+<h4 class="level-4" id="section-5">3.1 从数据直接创建：<code>torch.tensor()</code></h4>
+<p>根据现有数据（列表或 NumPy 数组）创建张量：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>data = [[1, 2],
+        [3, 4]]
+
+# 从 Python 列表创建
+x_data = torch.tensor(data)
+print(f&quot;x_data = {x_data}\n&quot;)
+
+# 从 NumPy 数组创建
+np_array = np.array(data)
+x_np = torch.from_numpy(np_array)   # 注意：与 NumPy 数组共享内存！
+print(f&quot;x_np = {x_np}\n&quot;)</code></pre></div>
+<p><strong>预期输出：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>x_data = tensor([[1, 2],
+                 [3, 4]])
+
+x_np = tensor([[1, 2],
+               [3, 4]])</code></pre></div>
+<blockquote>⚠️ <strong>避坑提醒</strong>：<mark><code>torch.tensor()</code></mark><mark> 会</mark><mark><strong>拷贝数据</strong></mark><mark>；而 </mark><mark><code>torch.from_numpy()</code></mark><mark> 会</mark><mark><strong>共享内存</strong></mark><mark>，修改一方另一方也会跟着变。</mark></blockquote>
+<h4 class="level-4" id="section-6">3.2 继承形状创建：<code>*_like</code></h4>
+<p>保持与某个张量相同的形状，快速生成新张量：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code># 全 1 张量（继承形状和数据类型）
+x_ones = torch.ones_like(x_data)
+print(f&quot;x_ones = {x_ones}\n&quot;)
+
+# 随机张量（可覆盖数据类型）
+x_rand = torch.rand_like(x_data, dtype=torch.float)
+print(f&quot;x_rand = {x_rand}\n&quot;)</code></pre></div>
+<p><strong>预期输出：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>x_ones = tensor([[1, 1],
+                 [1, 1]])
+
+x_rand = tensor([[0.1234, 0.5678],   # 此处为随机值，每次运行不同
+                 [0.9012, 0.3456]])</code></pre></div>
+<h4 class="level-4" id="section-7">3.3 指定形状创建</h4>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>shape = (2, 3)   # 2 行 3 列
+
+rand_tensor = torch.rand(shape)    # 随机（均匀分布 [0,1)）
+ones_tensor  = torch.ones(shape)   # 全 1
+zeros_tensor = torch.zeros(shape)  # 全 0
+
+print(f&quot;rand_tensor = {rand_tensor}\n&quot;)
+print(f&quot;ones_tensor = {ones_tensor}\n&quot;)
+print(f&quot;zeros_tensor = {zeros_tensor}\n&quot;)</code></pre></div>
+<p><strong>预期输出：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>rand_tensor = tensor([[0.1234, 0.5678, 0.9012],
+                      [0.3456, 0.7890, 0.2345]])   # 随机
+
+ones_tensor = tensor([[1., 1., 1.],
+                      [1., 1., 1.]])
+
+zeros_tensor = tensor([[0., 0., 0.],
+                       [0., 0., 0.]])</code></pre></div>
+<blockquote>📌 <strong>PyTorch 默认数值类型是 32 位浮点数</strong>（<code>torch.float32</code>），与 NumPy 默认的 64 位不同，转换时需留意。</blockquote>
+<hr>
+<h3 class="level-3" id="section-8">四、张量的属性</h3>
+<p>每个张量都有三个核心属性：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>tensor = torch.ones(3, 4)
+
+print(f&quot;shape = {tensor.shape}&quot;)   # torch.Size([3, 4])，形状
+print(f&quot;dtype = {tensor.dtype}&quot;)   # torch.float32，数据类型
+print(f&quot;device = {tensor.device}&quot;) # cpu，所在设备</code></pre></div>
+<p><strong>预期输出：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>shape = torch.Size([3, 4])
+dtype = torch.float32
+device = cpu</code></pre></div>
+<h4 class="level-4" id="section-9">4.1 设备迁移（CPU ↔ GPU）</h4>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>if torch.cuda.is_available():
+    tensor = tensor.to(&quot;cuda&quot;)
+    print(f&quot;tensor move to {tensor.device}&quot;)
+else:
+    print(&quot;CUDA not use&quot;)</code></pre></div>
+<p><strong>预期输出（若无 GPU）：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>CUDA not use</code></pre></div>
+<blockquote>💡 训练深度学习模型时，<strong>务必确保所有张量在同一设备上</strong>（全是 CPU 或全是同一张 GPU），否则会报错。</blockquote>
+<hr>
+<h3 class="level-3" id="section-10">五、索引与切片（⭐重点）</h3>
+<blockquote>PyTorch 索引规则与 NumPy 完全一致：<strong>从 0 开始，用逗号分隔各个维度</strong>。</blockquote>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>tensor = torch.rand(3, 4)   # 3 行 4 列
+print(f&quot;原张量:\n{tensor}\n&quot;)
+
+# 取整行
+print(f&quot;First row: {tensor[0]}&quot;)
+
+# 取整列（多种写法）
+print(f&quot;First column: {tensor[:, 0]}&quot;)
+print(f&quot;First column: {tensor[..., 0]}&quot;)  # ... 表示&quot;所有前面维度&quot;
+
+# 取特定元素
+print(f&quot;First row, first column: {tensor[0, 0]}&quot;)   # 推荐
+
+# 取最后一列
+print(f&quot;Last column: {tensor[:, -1]}&quot;)
+print(f&quot;Last column: {tensor[..., -1]}\n&quot;)</code></pre></div>
+<p><strong>预期输出（以某次随机为例）：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>原张量:
+tensor([[0.1000, 0.2000, 0.3000, 0.4000],
+        [0.5000, 0.6000, 0.7000, 0.8000],
+        [0.9000, 1.0000, 1.1000, 1.2000]])
+
+First row: tensor([0.1000, 0.2000, 0.3000, 0.4000])
+First column: tensor([0.1000, 0.5000, 0.9000])
+First column: tensor([0.1000, 0.5000, 0.9000])
+First row, first column: tensor(0.1000)
+Last column: tensor([0.4000, 0.8000, 1.2000])
+Last column: tensor([0.4000, 0.8000, 1.2000])</code></pre></div>
+<blockquote>📌 <strong><code>...</code></strong><strong>（省略号）</strong> 在维度很多时非常方便，例如 3D 张量 <code>x[..., 0]</code> 表示取最后一维的第 0 个元素。</blockquote>
+<hr>
+<h3 class="level-3" id="section-11">六、张量拼接：<code>torch.cat()</code></h3>
+<p>将多个张量沿指定维度拼接：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>tensor = torch.rand(3, 4)   # 形状 (3, 4)
+print(f&quot;原张量形状: {tensor.shape}&quot;)
+
+# dim=0：按行拼接（上下堆叠），行数增加
+t0 = torch.cat([tensor, tensor, tensor], dim=0)
+print(f&quot;t0.shape (dim=0): {t0.shape}&quot;)
+
+# dim=1：按列拼接（左右拼接），列数增加
+t1 = torch.cat([tensor, tensor, tensor], dim=1)
+print(f&quot;t1.shape (dim=1): {t1.shape}&quot;)</code></pre></div>
+<p><strong>预期输出：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>原张量形状: torch.Size([3, 4])
+t0.shape (dim=0): torch.Size([9, 4])
+t1.shape (dim=1): torch.Size([3, 12])</code></pre></div>
+<blockquote>⚠️ <strong>注意</strong>：除拼接维度外，其他维度的尺寸必须完全一致，否则会报错。</blockquote>
+<hr>
+<h3 class="level-3" id="section-12">七、原地操作（In-place Operation）</h3>
+<p><strong>以 </strong><strong><code>_</code></strong><strong> 结尾的方法</strong>表示原地操作，会直接修改原张量，不创建新对象：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>tensor = torch.rand(3, 4)
+print(f&quot;Before zero_: \n{tensor}&quot;)
+
+tensor.zero_()          # 将所有元素置为 0（原地修改）
+print(f&quot;After zero_: \n{tensor}&quot;)
+
+tensor.add_(1)          # 所有元素加 1（原地修改）
+print(f&quot;After add_(1): \n{tensor}&quot;)</code></pre></div>
+<p><strong>预期输出：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>Before zero_:
+tensor([[0.1234, 0.5678, 0.9012, 0.3456],
+        [0.7890, 0.2345, 0.6789, 0.0123],
+        [0.4567, 0.8901, 0.2345, 0.6789]])
+
+After zero_:
+tensor([[0., 0., 0., 0.],
+        [0., 0., 0., 0.],
+        [0., 0., 0., 0.]])
+
+After add_(1):
+tensor([[1., 1., 1., 1.],
+        [1., 1., 1., 1.],
+        [1., 1., 1., 1.]])</code></pre></div>
+<blockquote>💡 <strong>原地操作的优点</strong>：节省内存、效率更高。<strong>缺点</strong>：会丢失原始数据，在需要保留梯度的场景中需谨慎使用。</blockquote>
+<hr>
+<h3 class="level-3" id="section-13">八、数学运算（⭐极易混淆）</h3>
+<h4 class="level-4" id="section-14">8.1 矩阵乘法：<code>@</code> / <code>matmul</code></h4>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>tensor = torch.rand(4, 4)
+
+# 三种等价写法
+y1 = tensor @ tensor.T                # 运算符 @（推荐，最简洁）
+y2 = tensor.matmul(tensor.T)          # 方法
+y3 = torch.rand_like(tensor)
+torch.matmul(tensor, tensor.T, out=y3) # 函数 + out 参数
+
+print(f&quot;y1 == y2: {torch.equal(y1, y2)}&quot;)
+print(f&quot;y1 == y3: {torch.equal(y1, y3)}&quot;)</code></pre></div>
+<p><strong>预期输出：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>y1 == y2: True
+y1 == y3: True</code></pre></div>
+<h4 class="level-4" id="section-15">8.2 逐元素乘法：<code>*</code> / <code>mul</code></h4>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>z1 = tensor * tensor               # 运算符 *（推荐）
+z2 = tensor.mul(tensor)            # 方法
+z3 = torch.rand_like(tensor)
+torch.mul(tensor, tensor, out=z3)  # 函数 + out 参数
+
+print(f&quot;z1 == z2: {torch.equal(z1, z2)}&quot;)
+print(f&quot;z1 == z3: {torch.equal(z1, z3)}&quot;)</code></pre></div>
+<p><strong>预期输出：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>z1 == z2: True
+z1 == z3: True</code></pre></div>
+<div class="sheet cols-4" tabindex="0" role="region" aria-label="表 2" style="--mw:725px"><table><colgroup><col style="width:25.0000%"><col style="width:25.0000%"><col style="width:25.0000%"><col style="width:25.0000%"></colgroup><thead><tr><th scope="col" class="left">运算类型</th><th scope="col" class="left">推荐写法</th><th scope="col" class="left">结果形状</th><th scope="col" class="left">说明</th></tr></thead><tbody><tr><td class="left"><strong>矩阵乘法</strong></td><td class="left"><code>A @ B</code></td><td class="left">根据矩阵乘法规则变化</td><td class="left">行×列的点积</td></tr><tr><td class="left"><strong>逐元素乘法</strong></td><td class="left"><code>A * B</code></td><td class="left">与 A、B 形状相同</td><td class="left">对应位置相乘</td></tr></tbody></table></div>
+<blockquote>⚠️ <strong>千万注意</strong>：<code>@</code> 和 <code>*</code> 完全不同！初学者最常见的错误就是把矩阵乘法写成 <code>*</code>。</blockquote>
+<hr>
+<h3 class="level-3" id="section-16">九、张量聚合与标量提取</h3>
+<h4 class="level-4" id="section-17">9.1 求和：<code>sum()</code></h4>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>tensor = torch.ones(4, 4)
+agg = tensor.sum()          # 对所有元素求和，结果是 0 维张量
+print(f&quot;tensor:\n{tensor}&quot;)
+print(f&quot;agg (sum): {agg}&quot;)</code></pre></div>
+<p><strong>预期输出：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>tensor:
+tensor([[1., 1., 1., 1.],
+        [1., 1., 1., 1.],
+        [1., 1., 1., 1.],
+        [1., 1., 1., 1.]])
+agg (sum): tensor(16.)</code></pre></div>
+<h4 class="level-4" id="section-18">9.2 提取标量值：<code>.item()</code></h4>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>agg_item = agg.item()       # 将 0 维张量转换为 Python 标量
+print(f&quot;agg_item: {agg_item}&quot;)
+print(f&quot;type(agg_item): {type(agg_item)}&quot;)</code></pre></div>
+<p><strong>预期输出：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>agg_item: 16.0
+type(agg_item): &lt;class &#x27;float&#x27;&gt;</code></pre></div>
+<blockquote>📌 <strong><code>.item()</code></strong><strong> 只能用于只包含一个元素的张量</strong>。常用于打印损失值、与 Python 原生数据类型交互等场景。</blockquote>
+<hr>
+<h3 class="level-3" id="section-19">十、张量与 NumPy 的互操作（⚠️ 极易踩坑，重点看！）</h3>
+<h4 class="level-4" id="section-20">10.1 张量 → NumPy 数组：<code>.numpy()</code></h4>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>tensor = torch.ones(4)
+n = tensor.numpy()
+print(f&quot;tensor = {tensor}, n = {n}\n&quot;)</code></pre></div>
+<p><strong>预期输出：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>tensor = tensor([1., 1., 1., 1.]), n = [1. 1. 1. 1.]</code></pre></div>
+<h4 class="level-4" id="section-21">10.2 共享内存机制（看仔细，这里有个典型陷阱）</h4>
+<p>CPU 上的张量和 NumPy 数组<strong>共享底层内存</strong>，修改一方会影响另一方。</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code># 情况1：修改张量 → NumPy 数组跟着变（正确）
+print(f&quot;张量的变化会反映在 NumPy 数组上：{tensor.add_(1)}, {n}\n&quot;)</code></pre></div>
+<p><strong>预期输出：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>张量的变化会反映在 NumPy 数组上：tensor([2., 2., 2., 2.]), [2. 2. 2. 2.]</code></pre></div>
+<hr>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code># 情况2：修改 NumPy 数组 → 张量会变吗？（⚠️ 注意这里的坑！）
+print(f&quot;NumPy 数组的变化也会反映在张量上：{np.add(n, 1)}, {tensor}&quot;)</code></pre></div>
+<p><strong>预期输出：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>NumPy 数组的变化也会反映在张量上：[3. 3. 3. 3.], tensor([2., 2., 2., 2.])</code></pre></div>
+<p><strong>🤔 发现问题了吗？</strong> 这里 <code>np.add(n, 1)</code> <strong>并没有原地修改 </strong><strong><code>n</code></strong>，而是返回了一个<strong>新数组</strong> <code>[3, 3, 3, 3]</code>，所以 <code>tensor</code> 仍然是 <code>2</code>，<strong>没有</strong>变成 <code>3</code>。</p>
+<p><strong>如果想让 NumPy 数组的变化反映在张量上，必须使用 </strong><strong><code>out=</code></strong><strong> 参数进行原地修改：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code># 正确的原地修改写法（取消下面注释可运行）
+# np.add(n, 1, out=n)
+# print(f&quot;原地修改后: n = {n}, tensor = {tensor}&quot;)   # 此时两者都会变成 3</code></pre></div>
+<h4 class="level-4" id="section-22">10.3 ⚠️ 三个必记陷阱</h4>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 3" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">陷阱</th><th scope="col" class="left">说明</th><th scope="col" class="left">解决方案</th></tr></thead><tbody><tr><td class="left"><strong>GPU 张量无法直接转 NumPy</strong></td><td class="left">GPU 上的数据不能直接转为 NumPy 数组</td><td class="left">先 <code>.cpu()</code> 再 <code>.numpy()</code></td></tr><tr><td class="left"><strong>带梯度的张量无法直接转 NumPy</strong></td><td class="left"><code>requires_grad=True</code> 的张量调用 <code>.numpy()</code> 会报错</td><td class="left">先 <code>.detach()</code> 再 <code>.numpy()</code></td></tr><tr><td class="left"><strong>NumPy 默认不是原地修改</strong></td><td class="left">很多 <code>np</code> 函数返回新数组，不会自动同步到张量</td><td class="left">使用 <code>out=</code> 参数或切片赋值（如 <code>n[:] = n + 1</code>）</td></tr></tbody></table></div>
+<p><strong>安全转换的标准写法（GPU → NumPy）：</strong></p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code># GPU 张量 → CPU → 脱离计算图 → NumPy
+cpu_array = gpu_tensor.cpu().detach().numpy()</code></pre></div>
+<hr>
+<h3 class="level-3" id="section-23">十一、核心要点速查表</h3>
+<div class="sheet cols-3" tabindex="0" role="region" aria-label="表 4" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">操作类别</th><th scope="col" class="left">推荐写法</th><th scope="col" class="left">备注</th></tr></thead><tbody><tr><td class="left"><strong>创建张量</strong></td><td class="left"><code>torch.tensor(data)</code></td><td class="left">从列表/NumPy 创建</td></tr><tr><td class="left"><strong>创建全 0</strong></td><td class="left"><code>torch.zeros(shape)</code></td><td class="left">常用作占位</td></tr><tr><td class="left"><strong>创建全 1</strong></td><td class="left"><code>torch.ones(shape)</code></td><td class="left">常用于初始化</td></tr><tr><td class="left"><strong>创建随机</strong></td><td class="left"><code>torch.rand(shape)</code></td><td class="left">[0,1) 均匀分布</td></tr><tr><td class="left"><strong>继承形状</strong></td><td class="left"><code>torch.zeros_like(x)</code></td><td class="left">保持形状不变</td></tr><tr><td class="left"><strong>查看属性</strong></td><td class="left"><code>.shape</code>, <code>.dtype</code>, <code>.device</code></td><td class="left"></td></tr><tr><td class="left"><strong>索引元素</strong></td><td class="left"><code>tensor[row, col]</code></td><td class="left">用逗号分隔，避免 <code>[row][col]</code></td></tr><tr><td class="left"><strong>拼接</strong></td><td class="left"><code>torch.cat([...], dim=...)</code></td><td class="left">注意非拼接维度一致</td></tr><tr><td class="left"><strong>清空张量</strong></td><td class="left"><code>tensor.zero_()</code></td><td class="left">原地操作，效率最高</td></tr><tr><td class="left"><strong>矩阵乘法</strong></td><td class="left"><code>A @ B</code></td><td class="left">与 <code>*</code> 区分！</td></tr><tr><td class="left"><strong>逐元素乘法</strong></td><td class="left"><code>A * B</code></td><td class="left"></td></tr><tr><td class="left"><strong>提取标量</strong></td><td class="left"><code>tensor.item()</code></td><td class="left">仅限单元素张量</td></tr><tr><td class="left"><strong>张量→NumPy</strong></td><td class="left"><code>tensor.numpy()</code></td><td class="left">CPU 且无梯度时可用</td></tr><tr><td class="left"><strong>NumPy→张量</strong></td><td class="left"><code>torch.from_numpy(arr)</code></td><td class="left">共享内存</td></tr></tbody></table></div>
+<h2 class="level-2" id="section-24">PyTorch 入门：Dataset 和 DataLoader</h2>
+<blockquote>本文件对应官方中文教程： <a href="https://docs.pytorch.ac.cn/tutorials/beginner/basics/data_tutorial.html" target="_blank" rel="noopener noreferrer">https://docs.pytorch.ac.cn/tutorials/beginner/basics/data_tutorial.html</a></blockquote>
+<h3 class="level-3" id="section-25">一、这个程序要回答的核心问题</h3>
+<p>PyTorch 是如何把一堆图片交给模型去训练的？</p>
+<p>答案是两个工具：</p>
+<ul><li><strong>Dataset</strong> —— 负责&quot;读&quot;：告诉我每张图片长什么样、正确答案是什么。</li><li><strong>DataLoader</strong> —— 负责&quot;打包&quot;：把图片一批一批地、打乱顺序地喂给模型。</li></ul>
+<p>两者的关系可以这样理解：Dataset 是&quot;仓库管理员&quot;，知道每一件货物（样本）放在哪里、长什么样；DataLoader 是&quot;搬运工&quot;，按照你指定的批量大小，从仓库里取货、打乱顺序、装车运到生产线（模型）。</p>
+<hr>
+<h3 class="level-3" id="section-26">二、怎样运行？</h3>
+<p>在服务器终端里执行：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>python /root/autodl-tmp/my_test.py</code></pre></div>
+<p>第一次运行会自动下载 Fashion-MNIST 数据集，下载的文件保存在：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>/root/autodl-tmp/data</code></pre></div>
+<p>之后再次运行就不会重复下载了。</p>
+<p>服务器通常没有图形界面（没有桌面窗口），不能像本地电脑那样&quot;弹出一个图片窗口&quot;。所以本程序会把图片保存成 PNG 文件：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>/root/autodl-tmp/fashion_mnist_samples.png
+/root/autodl-tmp/fashion_mnist_first_batch.png</code></pre></div>
+<p>下载后可以打开这两个文件看效果。</p>
+<blockquote><strong>补充说明</strong>：如果在本地有图形界面的电脑上运行，可以去掉 <code>matplotlib.use(&quot;Agg&quot;)</code> 这一行，改用 <code>plt.show()</code> 直接弹窗查看。但在远程服务器（如 AutoDL、Colab 等）上，Agg 后端是最稳妥的选择。</blockquote>
+<div class="figpair"><figure class="fig" style="max-width:376px"><a class="open-figure" href="fig-1.png" title="放大查看"><img src="fig-1.png" width="376" height="496" alt="二、怎样运行？ · 图 1" loading="lazy"></a></figure><figure class="fig" style="max-width:1242px"><a class="open-figure" href="fig-2.png" title="放大查看"><img src="fig-2.png" width="1242" height="747" alt="二、怎样运行？ · 图 2" loading="lazy"></a></figure></div>
+<figure class="fig" style="max-width:1191px"><a class="open-figure" href="fig-3.png" title="放大查看"><img src="fig-3.png" width="1191" height="733" alt="二、怎样运行？ · 图 3" loading="lazy"></a></figure>
+<hr>
+<h3 class="level-3" id="section-27">三、完整代码（逐段注释）</h3>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
+PyTorch 入门：Dataset 和 DataLoader
+===================================
+
+本文件对应官方中文教程：
+https://docs.pytorch.ac.cn/tutorials/beginner/basics/data_tutorial.html
+
+这个程序要回答的核心问题是：
+    PyTorch 是如何把一堆图片交给模型去训练的？
+
+答案是两个工具：
+    Dataset   —— 负责&quot;读&quot;：告诉我每张图片长什么样、正确答案是什么。
+    DataLoader —— 负责&quot;打包&quot;：把图片一批一批地、打乱顺序地喂给模型。
+
+===================================
+怎样运行？
+===================================
+在服务器终端里执行：
+    python /root/autodl-tmp/my_test.py
+
+第一次运行会自动下载 Fashion-MNIST 数据集，下载的文件保存在：
+    /root/autodl-tmp/data
+之后再次运行就不会重复下载了。
+
+服务器通常没有图形界面（没有桌面窗口），不能像本地电脑那样
+&quot;弹出一个图片窗口&quot;。所以本程序会把图片保存成 PNG 文件：
+    /root/autodl-tmp/fashion_mnist_samples.png
+    /root/autodl-tmp/fashion_mnist_first_batch.png
+下载后可以打开这两个文件看效果。
+&quot;&quot;&quot;
+
+# =============================================================================
+# 第一部分：导入需要用到的工具包
+# =============================================================================
+# 在 Python 里，&quot;import 某模块&quot; 的意思是：把别人已经写好的功能拿过来用，
+# 这样我们就不必从零开始写读文件、画图这些底层代码了。
+
+# Path 是 pathlib 模块里的一个类，专门用来处理&quot;文件路径&quot;。
+# 相比手写字符串（比如 &quot;/root/autodl-tmp/data/图片.jpg&quot;），
+# 用 Path 拼接路径更不容易写错，也能自动兼容不同操作系统。
+from pathlib import Path
+
+# csv 是 Python 自带的模块，用来读写 CSV 表格文件。
+# CSV 就是一种纯文本表格，每行一条记录、列之间用逗号隔开。
+# 本程序后面会用它对&quot;自定义数据集&quot;做演示（图片名,标签）。
+import csv
+
+# random 是 Python 自带的随机数模块。
+# 本程序用它随机挑几张图片来展示。
+import random
+
+# matplotlib 是一个用来&quot;画图&quot;的第三方库，可以把数据变成图片。
+# 它既能弹出窗口显示图片，也能把图片保存成文件。
+import matplotlib
+
+# 关键设置：把 matplotlib 的&quot;后端&quot;切换成 Agg。
+# 后端可以理解为&quot;图片最终画到哪去&quot;。默认后端会尝试弹出窗口，
+# 但服务器上没有窗口，程序会卡住或报错。
+# Agg 这个后端只负责&quot;把图片保存成文件&quot;，不弹窗口，最适合服务器。
+matplotlib.use(&quot;Agg&quot;)
+
+# pyplot 是 matplotlib 库中最常用的一个子模块，提供了一套画图命令，
+# 比如 plt.imshow()（显示图片）、plt.title()（写标题）、plt.savefig()（保存）。
+# &quot;as plt&quot; 是给它起个短别名：以后写 plt.xxx，就等于写 matplotlib.pyplot.xxx。
+# 导入它，我们才能用这些现成的画图命令，而不是自己去操作像素。
+import matplotlib.pyplot as plt
+
+# torch 是 PyTorch 的核心库。PyTorch 里几乎所有东西都是&quot;张量(Tensor)&quot;，
+# 你可以把张量简单理解成&quot;能算梯度的多维数组&quot;。后面会看到它的身影。
+import torch
+
+# 下面这两样是本教程的主角，都来自 torch.utils.data（数据工具）：
+#   Dataset   —— 一个&quot;数据集&quot;的模板（基类），规定数据集该怎么被访问。
+#   DataLoader —— 一个&quot;数据装载器&quot;，负责把数据集切成一批一批。
+from torch.utils.data import DataLoader, Dataset
+
+# torchvision 是 PyTorch 官方做&quot;视觉/图像&quot;相关功能的库。
+# datasets 子模块里已经内置了很多常用数据集，FashionMNIST 就是其中之一。
+from torchvision import datasets
+
+# decode_image 能把一张图片文件（jpg/png 等）读进来并转成张量。
+# 后面&quot;自定义数据集&quot;部分会用到它。
+from torchvision.io import decode_image
+
+# transforms 子模块专门做&quot;图片预处理&quot;（缩放、转格式、归一化等）。
+# v2 是这个模块较新的版本。本程序用 v2 把图片转成模型需要的格式。
+from torchvision.transforms import v2
+
+# =============================================================================
+# 第二部分：准备&quot;图片预处理流水线&quot;（transform）
+# =============================================================================
+# 思考：数据集里原始图片的格式，模型并不一定喜欢。
+# 比如模型通常希望图片是 float32 小数，数值落在 0~1 之间，
+# 而原始图片可能是 0~255 的整数。transform 就是&quot;自动把图片处理成模型要的样子&quot;。
+
+# Compose 的意思是&quot;组合&quot;：把多个处理步骤串成一条流水线，依次执行。
+# 写在中括号 [ ] 里的是步骤列表，会按顺序执行。
+transform = v2.Compose(
+    [
+        # 步骤 1：把图片转成 PyTorch 张量。
+        # 转完后的形状通常是 [通道数, 高度, 宽度]，例如灰度图是 [1, 28, 28]。
+        v2.ToImage(),
+
+        # 步骤 2：把张量转成 float32 类型，并把像素值从 0~255 缩放到 0~1。
+        # scale=True 就是&quot;顺便做缩放&quot;的意思。
+        # 为什么这样做？(1) 神经网络计算普遍用 float32；(2) 数值范围小一点，
+        # 训练通常更稳定、收敛更快。这是深度学习里非常常见的预处理习惯。
+        v2.ToDtype(torch.float32, scale=True),
+    ]
+)
+
+# =============================================================================
+# 第三部分：加载 Fashion-MNIST 数据集
+# =============================================================================
+# Fashion-MNIST 是一个经典的入门数据集：
+#   6 万张训练图片 + 1 万张测试图片，每张是 28×28 的灰度图，
+#   内容是人身上的衣物（T恤、裤子、鞋子、包包等），共 10 个类别。
+# 我们的任务就是让模型&quot;看图识别衣物种类&quot;。
+
+# 用 Path 指定数据要存放的文件夹。用绝对路径，保证无论从哪个目录运行都能找到。
+DATA_DIR = Path(&quot;/root/autodl-tmp/data&quot;)
+
+# 下面是在&quot;调用&quot; FashionMNIST 这个函数，创建一个训练数据集对象。
+# 括号里的每一项都是&quot;参数名=值&quot;的形式，用来告诉它该怎么做。
+training_data = datasets.FashionMNIST(
+    # 数据保存到哪个文件夹。
+    root=DATA_DIR,
+    # True 表示要&quot;训练集&quot;（用于学习）；False 则是&quot;测试集&quot;（用于检验成绩）。
+    train=True,
+    # 如果本地还没有数据，就自动联网下载；已经有了就不重复下载。
+    download=True,
+    # 读取每张图片时，自动套用上面定义好的预处理流水线。
+    transform=transform,
+)
+
+# 再创建一份测试集。参数基本一样，只有 train 改成 False。
+# 训练集用来&quot;教&quot;模型，测试集用来&quot;考&quot;模型，两者必须分开，否则成绩没有意义。
+test_data = datasets.FashionMNIST(
+    root=DATA_DIR,
+    train=False,
+    download=True,
+    transform=transform,
+)
+
+# len(对象) 会去调用该对象内部的 __len__() 方法。
+# 对 Dataset 来说，&quot;长度&quot;就是&quot;样本数量&quot;。打印出来是为了确认加载成功。
+print(&quot;训练集样本数：&quot;, len(training_data))
+print(&quot;测试集样本数：&quot;, len(test_data))
+
+# =============================================================================
+# 第四部分：直接索引 Dataset，并保存 9 张随机图片
+# =============================================================================
+# Dataset 有个很方便的特性：它可以像&quot;列表&quot;一样用下标访问。
+# 例如 training_data[0] 会返回第 1 个样本的 (图片, 标签)。
+# 这一部分我们要做的，就是随机挑 9 张图片，把它们拼成一张大图保存下来。
+
+# 先准备一个&quot;数字 → 文字&quot;的对照表。
+# 数据集的标签其实是 0~9 的数字，人看不懂；这个字典把它们翻译成服装名称。
+# 注意：这个字典只是为了让人看得明白，模型训练时用的仍然是数字标签。
+labels_map = {
+    0: &quot;T-Shirt&quot;,
+    1: &quot;Trouser&quot;,
+    2: &quot;Pullover&quot;,
+    3: &quot;Dress&quot;,
+    4: &quot;Coat&quot;,
+    5: &quot;Sandal&quot;,
+    6: &quot;Shirt&quot;,
+    7: &quot;Sneaker&quot;,
+    8: &quot;Bag&quot;,
+    9: &quot;Ankle Boot&quot;,
+}
+
+# 设置随机种子，让&quot;随机&quot;变得可复现：每次运行挑出的图片都一样。
+# 对初学者很有用——不然每次运行结果都变，出了问题很难排查。
+random.seed(42)
+
+# plt.figure 创建一个&quot;画布&quot;。figsize=(8, 8) 表示画布宽 8 英寸、高 8 英寸。
+# 有了画布，才能在上面摆放多张小图。
+figure = plt.figure(figsize=(8, 8))
+
+# range(1, 10) 会依次产生 1,2,...,9，共 9 个数，用来画 3×3=9 张图。
+for i in range(1, 10):
+    # randrange(n) 随机返回 0~n-1 之间的一个整数，正好可以作为图片下标。
+    sample_idx = random.randrange(len(training_data))
+
+    # 从训练集里取出一个样本：同时拿到 image（图片）和 label（标签）。
+    # 这是 Python 的&quot;解包&quot;语法：等号左边两个变量，对应返回的两个值。
+    image, label = training_data[sample_idx]
+
+    # 把画布划分成 3 行 3 列，并把当前这张图放到第 i 个格子里。
+    # 注意：subplot 的格子编号从 1 开始（不是从 0 开始）。
+    figure.add_subplot(3, 3, i)
+
+    # 给当前子图写标题。label 是张量，int(label) 先转成普通整数，
+    # 再用它查 labels_map 得到服装名称。
+    plt.title(labels_map[int(label)])
+
+    # 图片本身没有坐标含义，所以把横纵坐标轴关掉，画面更干净。
+    plt.axis(&quot;off&quot;)
+
+    # imshow 是 image show 的缩写，意思是&quot;把二维数据画成图片&quot;。
+    # image 的形状是 [1, 28, 28]，其中第 1 维是通道数（1 表示灰度）。
+    # squeeze() 会把这个&quot;大小为 1 的维度&quot;去掉，变成 [28, 28]，
+    # 因为 imshow 画单张灰度图时只想要高和宽两个维度。
+    # cmap=&quot;gray&quot; 表示用灰度配色显示；不写的话会用彩色配色，看起来很奇怪。
+    plt.imshow(image.squeeze(), cmap=&quot;gray&quot;)
+
+# 9 张图都画好后，处理整张画布并保存。
+# tight_layout 会自动调整子图间距，避免标题和图片互相重叠。
+plt.tight_layout()
+
+# 保存路径：9 张样本拼成的图。
+sample_image_path = Path(&quot;/root/autodl-tmp/fashion_mnist_samples.png&quot;)
+# savefig 是 save figure 的缩写，把画布保存成 PNG 文件。
+# dpi 决定清晰度，越大越清晰、文件也越大。
+plt.savefig(sample_image_path, dpi=120)
+
+# 关闭画布，释放内存。这是个好习惯：如果反复画很多图却不 close，
+# 内存会越积越多（在内存小的服务器上尤其要注意）。
+plt.close(figure)
+
+print(&quot;样本图片已保存：&quot;, sample_image_path)
+
+# =============================================================================
+# 第五部分：自定义 Dataset 的基本写法
+# =============================================================================
+# 前面用的是 torchvision 现成的 FashionMNIST 数据集。
+# 但现实中你往往有自己的图片文件夹和标签文件，这时需要&quot;自定义数据集&quot;。
+#
+# 做法：写一个类，继承 torch 的 Dataset，并实现 3 个特殊方法：
+#   1) __init__    —— 初始化：创建对象时运行一次，负责记录文件位置等信息。
+#   2) __len__     —— 返回样本总数（让 Python 的 len() 能用）。
+#   3) __getitem__ —— 根据下标返回&quot;第 idx 个样本&quot;（让 [ ] 下标访问能用）。
+#
+# 只要这三个方法写对了，DataLoader 就能配合它工作。
+
+class CustomImageDataset(Dataset):
+    &quot;&quot;&quot;从 CSV 文件读取图片文件名和标签。CSV 每行格式：图片名,标签&quot;&quot;&quot;
+
+    # ============================ 方法 1：__init__ ============================
+    # 特殊方法的名字两侧各有两个下划线，这是 Python 的约定，不能乱改。
+    # 这个方法在&quot;创建对象&quot;时自动运行，用来做准备工作。
+    # 参数含义：
+    #   annotations_file —— 标签文件（CSV）的路径
+    #   img_dir          —— 图片所在文件夹
+    #   transform        —— 对图片做预处理的函数（可省略，省略时为 None）
+    #   target_transform —— 对标签做预处理的函数（可省略）
+    def __init__(self, annotations_file, img_dir, transform=None, target_transform=None):
+        # self.xxx 表示&quot;把这个值存到对象自己身上&quot;，之后别的方法都能用 self.xxx 访问。
+        self.img_dir = Path(img_dir)
+        self.transform = transform
+        self.target_transform = target_transform
+
+        # 打开标签文件并读取全部内容。
+        # with open(...) 的写法会在结束后自动关闭文件，避免忘记关闭而占用资源。
+        # encoding=&quot;utf-8&quot; 指定文本编码；newline=&quot;&quot; 是为了让 csv 正确解析换行。
+        with open(annotations_file, &quot;r&quot;, encoding=&quot;utf-8&quot;, newline=&quot;&quot;) as file:
+            # csv.reader(file) 会把每一行按逗号拆开；外面再用 list() 包一层，
+            # 把结果一次性读进内存，之后就能用下标随意访问了。
+            # 示例数据量很小，可以放心全读进内存；数据特别大时再另想办法。
+            self.img_labels = list(csv.reader(file))
+
+    # ============================ 方法 2：__len__ ============================
+    # 返回数据集里有多少个样本。这样 len(数据集对象) 就能直接用了。
+    def __len__(self):
+        # img_labels 每行是一个样本，所以行数就是样本数。
+        return len(self.img_labels)
+
+    # ============================ 方法 3：__getitem__ ========================
+    # 参数 idx 是下标（从 0 开始），表示&quot;第 idx 个样本&quot;。
+    # 返回值是 (图片, 标签) 这样一个二元组。
+    def __getitem__(self, idx):
+        # 从 CSV 记录里取出这一行。等号左边两个变量，对应这一行的两列：
+        # 第 1 列是图片文件名，第 2 列是标签。
+        # 注意：CSV 读出来的内容全部是字符串，后面要根据需要转换类型。
+        image_name, label = self.img_labels[idx]
+
+        # 把&quot;图片文件夹路径&quot;和&quot;图片文件名&quot;拼成完整的图片路径。
+        # 在 Path 对象上使用 / 运算符，就是在拼接路径（比写字符串加斜杠更可靠）。
+        # str(...) 是因为 decode_image 需要传入字符串形式的路径。
+        # decode_image 读取图片文件并把它转成张量。
+        image = decode_image(str(self.img_dir / image_name))
+
+        # CSV 里的标签是字符串，比如 &quot;3&quot;，必须转成整数 3 才能用于训练。
+        label = int(label)
+
+        # 如果创建对象时传入了 transform，就对图片做预处理；没传就保持原样。
+        # `if self.transform:` 等价于&quot;如果 self.transform 不是 None（即传了值）&quot;。
+        if self.transform:
+            image = self.transform(image)
+        # 同理，对标签也可以做预处理（本例没传，所以这段不会执行）。
+        if self.target_transform:
+            label = self.target_transform(label)
+
+        # 最终返回图片和标签。DataLoader 会把很多个这样的二元组
+        # 收集起来，拼成&quot;一批图片张量 + 一批标签张量&quot;。
+        return image, label
+
+# =============================================================================
+# 第六部分：用 DataLoader 把样本打包成&quot;小批次&quot;
+# =============================================================================
+# Dataset 一次只给一个样本。但训练模型时，通常不会一张一张地喂，
+# 而是一批一批地喂（一批叫一个 batch / mini-batch）。
+# 这样做既更高效，也能让梯度估计更稳定。
+# DataLoader 就是帮我们做&quot;切批 + 打乱 + 迭代&quot;的封装工具。
+
+train_dataloader = DataLoader(
+    # 对哪个数据集进行打包。
+    training_data,
+    # 每批放多少张图片。越大通常算得越快，但占内存也越多；
+    # 如果服务器内存不够，可以把 64 改成 32 或 16。
+    batch_size=64,
+    # 每轮遍历前把训练样本顺序打乱，避免模型&quot;死记硬背&quot;样本顺序。
+    shuffle=True,
+    # 用几个子进程来读数据。服务器内存紧张，设成 0（用主进程直接读）最稳妥。
+    num_workers=0,
+)
+
+# 测试集同样打包，但 shuffle 设为 False。
+# 测试时不需要打乱，保持固定顺序能让结果更容易复现、更容易检查。
+test_dataloader = DataLoader(
+    test_data,
+    batch_size=64,
+    shuffle=False,
+    num_workers=0,
+)
+
+# =============================================================================
+# 第七部分：从 DataLoader 里取一个批次，检查它长什么样
+# =============================================================================
+# iter(dataloader) 把 DataLoader 变成&quot;迭代器&quot;（可以一次次取下一批的东西）。
+# next(...) 则取出&quot;下一批&quot;。
+# 这里只取一批，不会遍历完整个数据集。
+# 返回值是两个张量：一批图片（features）和一批标签（labels）。
+train_features, train_labels = next(iter(train_dataloader))
+
+# 打印这一批的形状，理解数据的维度结构。
+# 图片批次形状是 [batch_size, 通道数, 高, 宽]：
+#   [64, 1, 28, 28] = 64 张、单通道(灰度)、28×28 的图片。
+# 标签批次形状是 [64]：这 64 张图各有一个标签。
+print(&quot;特征批次形状：&quot;, train_features.size())
+print(&quot;标签批次形状：&quot;, train_labels.size())
+
+# dtype 表示张量里每个数字的类型。这里是 float32，
+# 正是我们在 transform 里用 ToDtype 转出来的结果。
+print(&quot;特征数据类型：&quot;, train_features.dtype)
+
+# min()/max() 找出整批图片的最小、最大像素值。
+# 结果应该是 0.0 到 1.0，证明 scale=True 的归一化确实生效了。
+# 外层 float(...) 是把张量里的单个数字转成 Python 小数，方便打印。
+print(&quot;像素值范围：&quot;, float(train_features.min()), &quot;到&quot;, float(train_features.max()))
+
+# Python 的索引从 0 开始：train_features[0] 是这一批里的第 1 张图片。
+# 它的形状是 [1, 28, 28]，squeeze() 去掉大小为 1 的通道维，得到 [28, 28] 便于画图。
+# 常见坑：不要对整个批次调用 squeeze()，否则当 batch_size=1 时，
+# 可能会把&quot;批次维度&quot;也一起删掉，导致形状错乱。
+image = train_features[0].squeeze()
+label = train_labels[0]
+print(&quot;批次中第 1 张图片的标签：&quot;, int(label), labels_map[int(label)])
+
+# 把这一张图片单独保存，方便查看。
+batch_image_path = Path(&quot;/root/autodl-tmp/fashion_mnist_first_batch.png&quot;)
+# 下面是最简单的单图绘制流程：显示图片 → 写标题 → 关坐标轴 → 保存。
+plt.imshow(image, cmap=&quot;gray&quot;)
+plt.title(labels_map[int(label)])
+plt.axis(&quot;off&quot;)
+# bbox_inches=&quot;tight&quot; 会尽量裁掉图片四周多余的空白边。
+plt.savefig(batch_image_path, dpi=120, bbox_inches=&quot;tight&quot;)
+# 关闭画布，释放内存（养成习惯）。
+plt.close()
+print(&quot;批次示例图片已保存：&quot;, batch_image_path)
+
+# 结尾一句话总结本教程的核心关系。
+print(&quot;\n运行完成。核心关系：Dataset 负责读样本，DataLoader 负责把样本打包成训练用的批次。&quot;)
+</code></pre></div>
+<hr>
+<h3 class="level-3" id="section-28">四、补充：在训练循环中如何使用 DataLoader</h3>
+<p>本教程只演示了如何取一个批次，实际训练时需要遍历整个数据集。典型的训练循环写法如下：</p>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code># ============================================================
+# 训练循环：模型训练与评估
+# ============================================================
+# 在开始之前，请确保已经定义了以下对象：
+#   model      —— 你的神经网络模型（继承自 torch.nn.Module）
+#   loss_fn    —— 损失函数，例如 torch.nn.CrossEntropyLoss()
+#   optimizer  —— 优化器，例如 torch.optim.Adam(model.parameters(), lr=0.001)
+#   train_dataloader —— 训练数据的 DataLoader（通常 shuffle=True）
+#   test_dataloader  —— 测试数据的 DataLoader（通常 shuffle=False）
+#   epochs     —— 总的训练轮数（一个 epoch = 完整遍历一次训练集）
+# ============================================================
+
+# ---------- 1. 选择计算设备 ----------
+# 如果服务器有可用的 GPU（CUDA），就用 GPU 训练，否则退回 CPU。
+# GPU 能大幅加速深度学习计算，但需要正确安装驱动和 PyTorch 的 CUDA 版本。
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+print(f&quot;当前使用设备: {device}&quot;)
+
+# 把模型移动到指定设备上（GPU 或 CPU）。
+# 注意：模型和数据必须放在同一个设备上才能进行计算。
+model = model.to(device)
+
+# ---------- 2. 开始训练循环 ----------
+for epoch in range(epochs):
+    print(f&quot;\n===== Epoch {epoch+1}/{epochs} =====&quot;)
+
+    # ================= 训练阶段 =================
+    # model.train() 会启用训练模式，影响 Dropout、BatchNorm 等层的行为：
+    #   - Dropout 会随机丢弃神经元，防止过拟合；
+    #   - BatchNorm 会使用当前 batch 的统计量（均值、方差）进行归一化。
+    # 训练时必须调用，否则这些层会采用测试模式，导致结果错误。
+    model.train()
+
+    # 用于累计本 epoch 的训练损失（可选，方便观察训练进展）
+    train_loss = 0.0
+
+    # 遍历训练数据加载器，每次取出一个 batch 的图片和标签。
+    # enumerate 会同时给出 batch 的索引 batch_idx 和内容 (X, y)。
+    # 具体来说，每次迭代取出的 X 是一个批次图片张量，形状为 [batch_size, 通道数, 高度, 宽度]
+    # 例如 batch_size=64，Fashion-MNIST 灰度图是 28x28，则 X 形状为 [64, 1, 28, 28]
+    # y 是批次标签张量，形状为 [batch_size]，对应这 64 张图片的标签（如 [3, 7, 1, ..., 5]）
+    # 使用批次（batch）而非单张图片，能充分利用 GPU 并行计算，且梯度估计更稳定
+    # 若将 batch_size 设为 1，则 X 和 y 才刚好是一张图片和一个标签，但通常不这样做
+    for batch_idx, (X, y) in enumerate(train_dataloader):
+        # 把数据从 CPU 搬到当前设备（GPU），这样模型才能处理它们。
+        # 注意：这一步是必须的，否则会报设备不匹配的错误。
+        X, y = X.to(device), y.to(device)
+
+        # ---- 前向传播：让模型根据输入 X 预测输出 ----
+        pred = model(X)          # pred 是模型对每个类别的预测分数（logits）
+
+        # ---- 计算损失：衡量预测与真实标签 y 之间的差距 ----
+        loss = loss_fn(pred, y)  # loss 是一个标量张量，包含梯度信息
+
+        # ---- 反向传播之前，先把优化器里累积的梯度清零 ----
+        # 为什么？因为 PyTorch 默认会累积梯度，不清零会导致梯度混入上一次的信息，
+        # 使参数更新出错。这一行必须在 loss.backward() 之前执行。
+        optimizer.zero_grad()
+
+        # ---- 反向传播：自动计算损失对模型所有参数的梯度 ----
+        loss.backward()
+
+        # ---- 更新参数：优化器根据梯度调整模型权重 ----
+        optimizer.step()
+
+        # 累计训练损失（把当前 batch 的损失值从张量转为 Python 数字，避免占用计算图）
+        train_loss += loss.item()
+
+        # 可选：每处理一定数量的 batch 打印一次进度，方便监控
+        if (batch_idx + 1) % 100 == 0:   # 每 100 个 batch 打印一次
+            print(f&quot;  Batch {batch_idx+1}/{len(train_dataloader)}, &quot;
+                  f&quot;当前 batch 损失: {loss.item():.4f}&quot;)
+
+    # 计算本 epoch 的平均训练损失
+    avg_train_loss = train_loss / len(train_dataloader)
+    print(f&quot;训练损失: {avg_train_loss:.4f}&quot;)
+
+    # ================= 测试阶段 =================
+    # model.eval() 切换到评估模式，影响 Dropout 和 BatchNorm：
+    #   - Dropout 被关闭，所有神经元都参与计算；
+    #   - BatchNorm 使用训练时保存的全局统计量（移动平均），而不是当前 batch 的统计量。
+    # 这能保证测试结果稳定且不受 batch 大小影响。
+    model.eval()
+
+    # 测试阶段不需要计算梯度，使用 torch.no_grad() 可以：
+    #   - 关闭自动求导，大幅减少内存占用和计算量；
+    #   - 避免意外修改模型参数。
+    test_loss = 0.0
+    correct = 0
+
+    with torch.no_grad():
+        # 注意：和训练时一样，在测试集的迭代中，X 和 y 同样是批次数据，
+        # 形状分别为 [batch_size, C, H, W] 和 [batch_size]
+        # 因此这里每次处理的也是一小批图片（如 64 张），而非单张图片。
+        # 即使将 batch_size 设为 1，X 的形状也会是 [1, C, H, W]，保持批次维度统一。
+        for X, y in test_dataloader:
+            # 同样把数据搬到设备上
+            X, y = X.to(device), y.to(device)
+
+            # 前向传播得到预测
+            pred = model(X)
+
+            # 累加测试损失（注意 .item() 提取数值）
+            test_loss += loss_fn(pred, y).item()
+
+            # 计算预测正确的样本数
+            # pred.argmax(1) 返回每一行（每个样本）中得分最高的类别索引，形状为 [batch_size]
+            # 与真实标签 y 比较，得到一个布尔张量，True 表示预测正确
+            # .type(torch.float) 把 True/False 转成 1.0/0.0
+            # .sum().item() 求和得到本 batch 正确个数，并转为 Python 数字
+            correct += (pred.argmax(1) == y).type(torch.float).sum().item()
+
+    # 计算平均测试损失和准确率
+    avg_test_loss = test_loss / len(test_dataloader)
+    # 注意这里用测试集的总样本数（len(test_dataloader.dataset)），不是 DataLoader 的批次数
+    accuracy = correct / len(test_dataloader.dataset)
+
+    # 打印本 epoch 的测试结果
+    print(f&quot;测试损失: {avg_test_loss:.4f}, 准确率: {accuracy:.4f}&quot;)
+
+print(&quot;\n训练完成！&quot;)</code></pre></div>
+<p>关键点：</p>
+<ul><li><code>for X, y in dataloader</code> 会自动按批次取出数据，遍历完一轮自动停止</li><li>每轮 epoch 开始时，如果 <code>shuffle=True</code>，数据会重新打乱</li><li>数据需要 <code>.to(device)</code> 移到和模型相同的设备上（CPU 或 GPU）</li><li>测试时用 <code>torch.no_grad()</code> 关闭梯度计算，速度更快、内存更省</li></ul>
+<hr>
+<h3 class="level-3" id="section-29">五、常见问题排查</h3>
+<p><strong>Q：运行时提示 </strong><strong><code>RuntimeError: DataLoader worker (pid xxxx) exited unexpectedly</code></strong> <strong>A：</strong>通常是 <code>num_workers &gt; 0</code> 导致的。先把 <code>num_workers</code> 设为 0 调试，确认代码本身没问题后再增加。Windows 系统下需要把主逻辑放在 <code>if name == &quot;main&quot;:</code> 中。</p>
+<p><strong>Q：图片显示出来是彩色的（奇怪的颜色），不是灰度图</strong></p>
+<p><strong>A：</strong>检查 <code>plt.imshow()</code> 有没有加 <code>cmap=&quot;gray&quot;</code>。不加的话 matplotlib 会用默认的彩色配色映射单通道数据。</p>
+<p><strong>Q：</strong><strong><code>decode_image</code></strong><strong> 报错 </strong><strong><code>RuntimeError: Unsupported image file</code></strong></p>
+<p><strong>A：</strong><code>decode_image</code> 支持的格式有限（JPEG、PNG 等）。如果是其他格式，可以改用 PIL 的 <code>Image.open()</code> 读取，再转成张量。</p>
+<p><strong>Q：训练时显存不足（OOM）</strong></p>
+<p><strong>A：</strong>减小 <code>batch_size</code>，或者减少模型参数量。batch_size 从 64 降到 32 或 16 通常能解决。</p>
+<p><strong>Q：</strong><strong><code>next(iter(train_dataloader))</code></strong><strong> 每次取出来的图片都不一样</strong></p>
+<p><strong>A：</strong>因为 <code>shuffle=True</code>，每次创建迭代器都会重新打乱。如果想固定取出同一批，可以设置 <code>shuffle=False</code>，或者传入固定种子的 <code>generator</code>。</p>
+<hr>
+<h3 class="level-3" id="section-30">六、核心概念速查表</h3>
+<figure class="fig" style="max-width:344px"><a class="open-figure" href="fig-4.png" title="放大查看"><img src="fig-4.png" width="344" height="335" alt="六、核心概念速查表 · 图 4" loading="lazy"></a></figure>
+<h2 class="level-2" id="section-31">PyTorch 入门：Transforms（变换）</h2>
+<blockquote>本文件对应官方中文教程： <a href="https://docs.pytorch.ac.cn/tutorials/beginner/basics/data_tutorial.html" target="_blank" rel="noopener noreferrer">https://docs.pytorch.ac.cn/tutorials/beginner/basics/data_tutorial.html</a></blockquote>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
+PyTorch 入门：Transforms（变换）
+================================
+
+本文件对应官方中文教程：
+https://docs.pytorch.ac.cn/tutorials/beginner/basics/transforms_tutorial.html
+
+回顾上一课（数据集与数据加载器）我们学到：
+    Dataset   —— 负责&quot;读&quot;样本；
+    DataLoader —— 负责&quot;打包&quot;成一批一批。
+
+但还有一个问题没解决：数据集里&quot;原始&quot;的数据，往往不是模型想要的样子。
+    - 图片可能是 PIL 格式、像素值是 0~255 的整数；
+    - 标签可能只是一个整数，比如 3。
+
+而模型训练时通常希望：
+    - 图片是 float32 的&quot;张量&quot;，像素值缩放到 0~1；
+    - 标签是&quot;独热编码(one-hot)&quot;的张量。
+
+本教程的主角就是 transforms（变换），它的作用：
+    把&quot;原始数据&quot;自动加工成&quot;模型喜欢的格式&quot;。
+
+一句话总结两种变换：
+    transform         —— 处理&quot;特征&quot;（也就是图片本身）。
+    target_transform  —— 处理&quot;标签&quot;（也就是正确答案）。
+
+===================================
+怎样运行？
+===================================
+在服务器终端里执行：
+    python /root/autodl-tmp/transforms_tutorial.py
+
+数据会复用上一课已经下载到 /root/autodl-tmp/data 的 Fashion-MNIST，
+所以不会重复下载（如果还没有，会自动下载）。
+&quot;&quot;&quot;
+
+# =============================================================================
+# 第一部分：导入需要用到的工具包
+# =============================================================================
+# import 的作用：把别人写好的功能拿过来用，不必自己从零实现。
+
+# torch 是 PyTorch 核心库，几乎一切都围绕&quot;张量(Tensor)&quot;展开。
+import torch
+
+# torch.nn.functional 里有很多神经网络会用到的&quot;函数式&quot;工具。
+# 这里给它起别名 F。本教程要用的 F.one_hot 就在里面。
+import torch.nn.functional as F
+
+# torchvision 是 PyTorch 官方做&quot;视觉/图像&quot;功能的库；
+# datasets 子模块内置了很多常用数据集，FashionMNIST 就是其一。
+from torchvision import datasets
+
+# transforms 子模块专门做&quot;数据预处理/变换&quot;；v2 是它的较新版本。
+from torchvision.transforms import v2
+
+# =============================================================================
+# 第二部分：定义&quot;特征变换&quot;（transform）
+# =============================================================================
+# 特征就是图片。原始图片是 PIL 格式、像素 0~255 的整数，模型不喜欢。
+# 所以我们用一条&quot;流水线&quot;把它转成 float32、0~1 的张量。
+#
+# Compose 的意思是&quot;组合&quot;：把多个步骤串起来，按顺序执行。
+# 中括号 [ ] 里就是步骤列表。
+transform = v2.Compose(
+    [
+        # 步骤 1：把 PIL 图片转成&quot;图像张量&quot;。
+        # 转完后的形状通常是 [通道数, 高, 宽]，灰度图就是 [1, 28, 28]。
+        v2.ToImage(),
+
+        # 步骤 2：转成 float32 类型，并把像素值从 0~255 缩放到 0~1。
+        # scale=True 表示&quot;顺便做缩放&quot;。
+        # 为什么？(1) 神经网络普遍用 float32 计算；(2) 数值小、范围统一，
+        # 训练更稳定、收敛更快。这是深度学习里非常常见的做法。
+        v2.ToDtype(torch.float32, scale=True),
+    ]
+)
+
+# =============================================================================
+# 第三部分：定义&quot;标签变换&quot;（target_transform）
+# =============================================================================
+# 标签原本是整数，比如 3（代表&quot;连衣裙&quot;）。模型更习惯用&quot;独热编码&quot;来表示分类标签。
+#
+# 什么是独热编码(one-hot)？
+#   假设一共有 10 个类别（编号 0~9）。独热编码用一个长度为 10 的向量表示一个标签：
+#   只有&quot;对应位置&quot;是 1，其余全是 0。例如标签 3 会被表示成：
+#       [0, 0, 0, 1, 0, 0, 0, 0, 0, 0]
+#   这样模型输出的每个位置就代表&quot;属于该类别的概率&quot;，非常直观。
+#
+# v2.Lambda 允许我们塞进任意一段自定义逻辑（用 lambda 写成的&quot;小函数&quot;）。
+target_transform = v2.Lambda(
+    # lambda y: ... 定义了一个匿名函数：输入 y，输出冒号后面的结果。
+    # y 就是读进来的原始标签（一个整数）。
+    lambda y: (
+        # 先把整数 y 变成一个 0 维张量（F.one_hot 需要张量输入）。
+        # 再调用 F.one_hot 生成独热编码，num_classes=10 表示总共 10 个类别。
+        # 结果是一个长度为 10 的整数向量（int64）。
+        F.one_hot(torch.tensor(y), num_classes=10)
+        # .float() 把它转成 float32，和图片张量的 dtype 保持一致。
+        .float()
+    ),
+)
+
+# =============================================================================
+# 第四部分：加载数据集，套用上面两个变换
+# =============================================================================
+# 和上一课类似，创建 FashionMNIST 数据集，但这次额外传入 target_transform。
+# 数据目录复用之前下载好的数据，避免重复下载。
+ds = datasets.FashionMNIST(
+    root=&quot;/root/autodl-tmp/data&quot;,
+    train=True,
+    download=True,
+    # 图片（特征）套用 transform 流水线。
+    transform=transform,
+    # 标签套用 target_transform（转成独热编码）。
+    target_transform=target_transform,
+)
+
+print(&quot;数据集样本数：&quot;, len(ds))
+
+# =============================================================================
+# 第五部分：取出一个样本，观察变换前后的效果
+# =============================================================================
+# 用下标 0 取出第 1 个样本。数据集会返回 (图片, 标签) 两个东西。
+# 由于我们设了 transform 和 target_transform，返回的已经是&quot;处理过&quot;的结果了。
+image, label = ds[0]
+
+print(&quot;\n===== 观察特征（图片）经过 transform 后的样子 =====&quot;)
+# 图片现在是张量。打印形状：[1, 28, 28] = 1 通道(灰度)、28 高、28 宽。
+print(&quot;图片张量形状：&quot;, image.shape)
+# dtype 应为 float32，正是 ToDtype 转出来的。
+print(&quot;图片数据类型：&quot;, image.dtype)
+# 像素值应落在 0~1 之间，证明 scale=True 的归一化生效了。
+print(&quot;像素值范围：&quot;, float(image.min()), &quot;到&quot;, float(image.max()))
+
+print(&quot;\n===== 观察标签经过 target_transform 后的样子 =====&quot;)
+# 标签现在是独热编码向量，形状应为 [10]（10 个类别）。
+print(&quot;标签张量形状：&quot;, label.shape)
+print(&quot;标签数据类型：&quot;, label.dtype)
+# 打印这个独热编码向量，你会看到 10 个数字里只有 1 个是 1，其余是 0。
+print(&quot;标签独热编码：&quot;, label.tolist())
+# 独热编码中&quot;1&quot;所在的位置，就是原始的类别编号。
+print(&quot;原始类别编号：&quot;, int(label.argmax()))
+print(&quot;对应服装名称：&quot;, {
+    0: &quot;T-Shirt&quot;, 1: &quot;Trouser&quot;, 2: &quot;Pullover&quot;, 3: &quot;Dress&quot;, 4: &quot;Coat&quot;,
+    5: &quot;Sandal&quot;, 6: &quot;Shirt&quot;, 7: &quot;Sneaker&quot;, 8: &quot;Bag&quot;, 9: &quot;Ankle Boot&quot;,
+}[int(label.argmax())])
+
+# =============================================================================
+# 第六部分：把变换后的图片保存下来，确认图片内容没被破坏
+# =============================================================================
+# 变换只是&quot;改格式&quot;，不应该改变图片本身的内容。我们把它画出来确认一下。
+import matplotlib
+# 服务器没有窗口，用 Agg 后端，只保存文件、不弹窗。
+matplotlib.use(&quot;Agg&quot;)
+import matplotlib.pyplot as plt
+
+# image 形状是 [1, 28, 28]，squeeze() 去掉大小为 1 的通道维，变成 [28, 28]。
+# 注意：matplotlib 默认字体不支持中文，标题里用数字/英文可避免乱码或警告。
+plt.imshow(image.squeeze(), cmap=&quot;gray&quot;)
+plt.title(&quot;Label: &quot; + str(int(label.argmax())))
+plt.axis(&quot;off&quot;)
+save_path = &quot;/root/autodl-tmp/transforms_demo.png&quot;
+plt.savefig(save_path, dpi=120, bbox_inches=&quot;tight&quot;)
+plt.close()
+print(&quot;\n变换后的图片已保存：&quot;, save_path)
+
+print(&quot;\n运行完成。核心结论：transform 改图片格式，target_transform 改标签格式，&quot;)
+print(&quot;两者都会在读取样本时自动执行，让数据直接变成模型训练需要的形态。&quot;)
+</code></pre></div>
+<p>绘图结果：</p>
+<figure class="fig" style="max-width:467px"><a class="open-figure" href="fig-5.png" title="放大查看"><img src="fig-5.png" width="467" height="492" alt="PyTorch 入门：Transforms（变换） · 图 5" loading="lazy"></a></figure>
+<p>运行结果：</p>
+<figure class="fig" style="max-width:876px"><a class="open-figure" href="fig-6.png" title="放大查看"><img src="fig-6.png" width="876" height="538" alt="PyTorch 入门：Transforms（变换） · 图 6" loading="lazy"></a></figure>
+<h2 class="level-2" id="section-32">PyTorch 入门：构建神经网络</h2>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
+PyTorch 入门：构建神经网络
+===========================
+
+本文件对应官方中文教程：
+https://docs.pytorch.ac.cn/tutorials/beginner/basics/buildmodel_tutorial.html
+
+前面几课我们解决了&quot;数据&quot;的问题：
+    Dataset     —— 读样本；
+    DataLoader  —— 打包成批；
+    transforms  —— 把图片和标签加工成模型喜欢的格式。
+
+这一课进入正题：**搭建一个神经网络模型**，用来识别 FashionMNIST 里的衣物。
+
+神经网络是什么？
+    简单说，它是一堆&quot;层(layer)&quot;按顺序叠起来的结构。
+    数据从一端进去，逐层计算，最后从另一端输出&quot;预测结果&quot;。
+
+PyTorch 里搭建模型的规矩：
+    1) 定义一个类，继承 nn.Module；
+    2) 在 __init__ 里&quot;声明&quot;要用哪些层；
+    3) 在 forward 里&quot;规定&quot;数据如何一层层流动。
+
+本脚本会：
+    1) 定义模型；
+    2) 打印模型结构；
+    3) 用随机数据试跑一遍，看输出长什么样；
+    4) 逐层拆解 Flatten / Linear / ReLU / Softmax；
+    5) 查看模型内部可训练的参数。
+
+===================================
+怎样运行？
+===================================
+在服务器终端里执行：
+    python /root/autodl-tmp/buildmodel_tutorial.py
+
+本脚本只在 CPU 上运行（当前容器没有 GPU），不需要下载任何数据集。
+&quot;&quot;&quot;
+
+# =============================================================================
+# 第一部分：导入需要用到的工具包
+# =============================================================================
+# torch 是 PyTorch 核心库。
+import torch
+
+# torch.nn 是&quot;神经网络&quot;模块，提供了各种&quot;层&quot;和&quot;容器&quot;。
+# `from torch import nn` 之后就可以直接写 nn.Linear 这样的层。
+from torch import nn
+
+# 本教程用不到数据集，但教程原文会导入 DataLoader 和 torchvision，
+# 这里保留并注释，方便你对照原文。实际运行并不依赖它们。
+from torch.utils.data import DataLoader
+from torchvision import datasets, transforms
+
+# =============================================================================
+# 第二部分：选择训练设备（device）
+# =============================================================================
+# &quot;设备&quot;指模型在什么硬件上计算：GPU（CUDA 等）会比 CPU 快很多。
+# 教程的写法是：如果有加速器就用加速器，否则退回 CPU。
+#
+# torch.accelerator 是较新的统一接口，能自动识别 CUDA/MPS/XPU 等加速器。
+# is_available() 判断&quot;有没有可用的加速器&quot;；没有就返回 False。
+# 三元表达式： 结果 = A if 条件 else B  （条件成立取 A，否则取 B）
+#
+# 注意：当前容器是 CPU 环境，所以最终 device 会是 &quot;cpu&quot;。
+device = (
+    torch.accelerator.current_accelerator().type
+    if torch.accelerator.is_available()
+    else &quot;cpu&quot;
+)
+print(&quot;当前使用设备：&quot;, device)
+
+# =============================================================================
+# 第三部分：定义神经网络类
+# =============================================================================
+# class NeuralNetwork(nn.Module) 表示：我们定义的新类&quot;继承&quot;nn.Module。
+# 继承后，它自动具备模型应有的能力（比如能跟踪参数、能被 .to(device) 移动等）。
+class NeuralNetwork(nn.Module):
+
+    # __init__ 是&quot;初始化&quot;方法，创建模型对象时自动运行一次。
+    # 这里的工作是：把要用的&quot;层&quot;先准备好、挂到 self 上。
+    def __init__(self):
+        # super().__init__() 调用父类 nn.Module 的初始化，这一步必须有，
+        # 否则很多底层机制不会生效。初学者最容易漏掉它。
+        super().__init__()
+
+        # 第一层：Flatten（展平）。
+        # 图片本来是 [通道, 高, 宽] 这种三维结构，而全连接层只接受一维向量。
+        # Flatten 把每张 28×28 的图片压平成 784 个数字排成一行。
+        self.flatten = nn.Flatten()
+
+        # 剩下的层用一个 Sequential（顺序容器）串起来。
+        # Sequential 会&quot;按顺序&quot;执行里面列出的每一层，数据自动依次流过。
+        self.linear_relu_stack = nn.Sequential(
+            # Linear(784, 512)：线性层，输入 784 个数字，输出 512 个数字。
+            # 它做的是 y = xW^T + b，其中 W（权重）和 b（偏置）会在训练中学习。
+            nn.Linear(28 * 28, 512),
+
+            # ReLU：激活函数，把负数都变成 0，正数保持不变。
+            # 它给网络引入&quot;非线性&quot;，让模型能学到复杂规律。
+            nn.ReLU(),
+
+            # 第二个线性层：512 → 512，再接一个 ReLU。
+            nn.Linear(512, 512),
+            nn.ReLU(),
+
+            # 最后一个线性层：512 → 10。
+            # 因为 FashionMNIST 有 10 个类别，所以最后要输出 10 个数字。
+            nn.Linear(512, 10),
+        )
+
+    # forward 方法定义&quot;前向传播&quot;：数据从输入到输出是怎么走的。
+    # 注意：不要直接调用 model.forward(x)！正确做法是 model(x)，
+    # PyTorch 会自动在背后调用 forward，并处理一些额外工作。
+    def forward(self, x):
+        # 先把图片展平成 [批次, 784]。
+        x = self.flatten(x)
+        # 再让数据依次流过那一串 Linear 和 ReLU 层。
+        # 最后输出的这 10 个数字叫 logits（原始预测值，还没转成概率）。
+        logits = self.linear_relu_stack(x)
+        return logits
+
+# =============================================================================
+# 第四部分：实例化模型并查看结构
+# =============================================================================
+# NeuralNetwork() 创建一个模型对象；.to(device) 把模型搬到指定设备（这里是 CPU）。
+model = NeuralNetwork().to(device)
+
+# 打印模型，能看到每一层的名字和配置，帮助我们确认结构正确。
+print(&quot;\n===== 模型结构 =====&quot;)
+print(model)
+
+# =============================================================================
+# 第五部分：用随机数据试跑模型
+# =============================================================================
+# 造一张 28×28 的随机&quot;图片&quot;（张量）。这里的 1 表示&quot;1 张图&quot;。
+# device=device 让输入和模型在同一个设备上，否则会报错。
+X = torch.rand(1, 28, 28, device=device)
+
+# model(X) 会触发 forward，返回 10 个 logits（原始预测值，可能正可能负）。
+logits = model(X)
+
+# Softmax 把 logits 转成&quot;概率&quot;：每个值落在 0~1，且 10 个值加起来等于 1。
+# dim=1 表示&quot;沿着第 1 维（也就是这 10 个类别那一维）&quot;做归一化。
+pred_probab = nn.Softmax(dim=1)(logits)
+
+# argmax(1) 找出每一行里概率最大的那个类别编号。
+y_pred = pred_probab.argmax(1)
+
+print(&quot;\n===== 随机输入的预测 =====&quot;)
+print(&quot;logits（原始输出）：&quot;, logits)
+print(&quot;概率（Softmax 后）：&quot;, pred_probab)
+print(&quot;预测的类别编号：&quot;, y_pred)
+print(&quot;（注：模型还没训练，权重是随机初始化的，所以这个预测是瞎猜的。）&quot;)
+
+# =============================================================================
+# 第六部分：逐层拆解模型
+# =============================================================================
+# 为了看清楚每层到底做了什么，我们造 3 张 28×28 的随机图片（一个小批次）。
+input_image = torch.rand(3, 28, 28)
+print(&quot;\n===== 逐层观察数据形状变化 =====&quot;)
+print(&quot;原始输入形状：&quot;, input_image.size())   # [3, 28, 28]
+
+# --- nn.Flatten：展平 ---
+# 保持第 0 维（批次=3）不变，把每张 28×28 压平成 784。
+flatten = nn.Flatten()
+flat_image = flatten(input_image)
+print(&quot;经过 Flatten 后：&quot;, flat_image.size())  # [3, 784]
+
+# --- nn.Linear：线性层 ---
+# 输入 784 个数字，输出 20 个数字（这里为了演示，输出维度故意设成 20）。
+layer1 = nn.Linear(in_features=28 * 28, out_features=20)
+hidden1 = layer1(flat_image)
+print(&quot;经过 Linear(784→20) 后：&quot;, hidden1.size())  # [3, 20]
+
+# --- nn.ReLU：激活函数 ---
+# ReLU(x) = max(0, x)：负数变 0，正数不变。看下面的对比就很直观。
+print(&quot;\nReLU 前第一行（前 6 个数）：&quot;, hidden1[0][:6].tolist())
+hidden1 = nn.ReLU()(hidden1)
+print(&quot;ReLU 后第一行（前 6 个数）：&quot;, hidden1[0][:6].tolist())
+print(&quot;（可以看到负数都被清零了）&quot;)
+
+# --- nn.Sequential：顺序容器 ---
+# 把多个层打包成一个整体，数据按顺序依次流过。
+seq_modules = nn.Sequential(
+    flatten,          # 展平
+    layer1,           # 784 → 20
+    nn.ReLU(),        # 激活
+    nn.Linear(20, 10)  # 20 → 10（最终输出 10 个类别）
+)
+logits = seq_modules(input_image)
+print(&quot;\n经过 Sequential 后（logits）形状：&quot;, logits.size())  # [3, 10]
+
+# --- nn.Softmax：转概率 ---
+# 把 logits 转成 0~1 的概率，且每行 10 个概率相加等于 1。
+softmax = nn.Softmax(dim=1)
+pred_probab = softmax(logits)
+print(&quot;经过 Softmax 后（概率）形状：&quot;, pred_probab.size())  # [3, 10]
+
+# =============================================================================
+# 第七部分：查看模型参数
+# =============================================================================
+# 神经网络里真正&quot;学习&quot;的东西，是各层的权重(weight)和偏置(bias)。
+# 继承 nn.Module 后，PyTorch 会自动跟踪这些参数，可用 named_parameters() 遍历。
+print(&quot;\n===== 模型参数概览 =====&quot;)
+for name, param in model.named_parameters():
+    # name 是参数的名字（如 linear_relu_stack.0.weight）。
+    # param.size() 是参数的形状。
+    # 注意：权重参数可能是二维的，直接 param[:2] 会取&quot;前两行&quot;导致输出很长，
+    # 所以先用 flatten() 把它压成一维，再取前 2 个具体数值预览。
+    print(f&quot;参数名: {name} | 形状: {param.size()} | 前两个值: {param.flatten()[:2].tolist()}&quot;)
+
+print(&quot;\n运行完成。核心结论：模型 = 若干层按顺序堆叠；&quot;)
+print(&quot;数据经过 Flatten 展平 → Linear 线性变换 → ReLU 激活 → 最终 Linear 输出 logits；&quot;)
+print(&quot;再用 Softmax 把 logits 变成概率，取 argmax 得到预测类别。&quot;)
+</code></pre></div>
+<p>模型结构：</p>
+<figure class="fig" style="max-width:1105px"><a class="open-figure" href="fig-7.png" title="放大查看"><img src="fig-7.png" width="1105" height="700" alt="PyTorch 入门：构建神经网络 · 图 7" loading="lazy"></a></figure>
+<p>运行结果：</p>
+<figure class="fig" style="max-width:1326px"><a class="open-figure" href="fig-8.png" title="放大查看"><img src="fig-8.png" width="1326" height="1477" alt="PyTorch 入门：构建神经网络 · 图 8" loading="lazy"></a></figure>
+<h2 class="level-2" id="section-33">PyTorch 入门：使用 <code>torch.autograd</code> 进行自动微分</h2>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
+PyTorch 入门：自动微分（torch.autograd）
+=========================================
+
+本文件对应官方中文教程：
+https://docs.pytorch.ac.cn/tutorials/beginner/basics/autogradqs_tutorial.html
+
+前面几课我们已经知道：
+    1) 数据用 Dataset / DataLoader 准备好；
+    2) 模型是一堆&quot;层&quot;叠起来，输出 logits（预测值）。
+
+但模型要&quot;变聪明&quot;，还需要一个关键步骤：**训练**。
+训练的本质是：不断调整模型里的参数（权重 w、偏置 b），
+让&quot;预测结果&quot;越来越接近&quot;正确答案&quot;。
+
+那怎么知道该往哪个方向调整参数呢？答案就是**梯度 (gradient)**。
+
+梯度可以理解为&quot;损失对参数的敏感程度&quot;：
+    如果把某个参数调大一点点，损失会变大还是变小？变化有多快？
+    梯度就告诉我们这个方向和速度，从而指导我们调整参数。
+
+PyTorch 用 torch.autograd 这个&quot;自动微分引擎&quot;来自动算出梯度，
+我们只需要：
+    1) 告诉它哪些张量需要求梯度（requires_grad=True）；
+    2) 正常地做前向计算；
+    3) 最后调用 .backward()，梯度就自动算好、存到 .grad 里了。
+
+===================================
+怎样运行？
+===================================
+在服务器终端里执行：
+    python /root/autodl-tmp/autograd_tutorial.py
+
+本脚本纯 CPU 计算，不下载数据，可反复运行。
+&quot;&quot;&quot;
+
+# =============================================================================
+# 第一部分：导入
+# =============================================================================
+import torch
+
+# torch.nn.functional 提供各种&quot;函数式&quot;的神经网络操作，
+# 本教程要用的损失函数 binary_cross_entropy_with_logits 就在这里。
+# 起别名 F 让代码更简洁。
+import torch.nn.functional as F
+
+# =============================================================================
+# 第二部分：搭建一个最简单的&quot;计算图&quot;
+# =============================================================================
+# 我们用最简单的例子：一个单层网络，做线性变换 z = x·w + b，
+# 再算一个损失 loss。先别管每个符号的具体含义，重点是看懂&quot;梯度&quot;是怎么流动的。
+
+# x：输入，5 个元素的向量（这里简单用全 1）。注意它没有 requires_grad，
+#    因为我们不打算对&quot;输入&quot;求梯度，只对参数 w、b 求梯度。
+x = torch.ones(5)  # input tensor
+
+# y：期望的输出（&quot;正确答案&quot;），3 个元素的向量（这里用全 0）。
+y = torch.zeros(3)  # expected output
+
+# w：权重，形状 [5, 3]。requires_grad=True 是关键！
+#    它告诉 PyTorch：&quot;这个张量是我们要优化的参数，请帮它记录梯度。&quot;
+#    凡是参与计算的张量只要带了这个标记，autograd 就会跟踪它。
+w = torch.randn(5, 3, requires_grad=True)
+
+# b：偏置，形状 [3]，同样需要求梯度。
+b = torch.randn(3, requires_grad=True)
+
+# 前向计算：z = x 与 w 做矩阵乘法，再加上偏置 b。
+# torch.matmul 是矩阵乘法。x 形状 [5]，w 形状 [5, 3]，结果 z 形状 [3]。
+z = torch.matmul(x, w) + b
+
+# 损失函数：衡量&quot;预测 z&quot;和&quot;真实 y&quot;差多少。
+# binary_cross_entropy_with_logits 是一种常见的分类损失。
+# 它返回一个标量（单个数字），代表当前的&quot;误差大小&quot;。
+loss = F.binary_cross_entropy_with_logits(z, y)
+
+# =============================================================================
+# 第三部分：理解 grad_fn（梯度函数）
+# =============================================================================
+# 在前向计算的过程中，PyTorch 会悄悄记录&quot;每一步操作的反向求导规则&quot;。
+# 每个由&quot;可求导操作&quot;产生的张量，都有一个 grad_fn 属性，
+# 指向&quot;能算出它梯度的那个函数&quot;。
+print(&quot;===== 观察 grad_fn（梯度函数）=====&quot;)
+# z 是&quot;加法&quot;得到的结果，所以它的 grad_fn 是 AddBackward（加法反向）。
+print(&quot;z 的梯度函数：&quot;, z.grad_fn)
+# loss 是&quot;带 logits 的二分类交叉熵&quot;得到的结果。
+print(&quot;loss 的梯度函数：&quot;, loss.grad_fn)
+# x 是我们手动创建的、且没有 requires_grad，所以它没有 grad_fn。
+print(&quot;x 的梯度函数：&quot;, x.grad_fn)  # 应为 None
+
+# =============================================================================
+# 第四部分：计算梯度（backward）
+# =============================================================================
+# 想得到&quot;loss 对 w、b 的梯度&quot;，只需在 loss 上调用 .backward()。
+# PyTorch 会顺着计算图，用链式法则自动算出每个叶子节点的梯度，
+# 并累加到对应张量的 .grad 属性里。
+print(&quot;\n===== 计算梯度 =====&quot;)
+loss.backward()
+
+# w.grad 就是 loss 对 w 的梯度，形状和 w 一样是 [5, 3]。
+print(&quot;w 的梯度 w.grad：\n&quot;, w.grad)
+# b.grad 就是 loss 对 b 的梯度，形状和 b 一样是 [3]。
+print(&quot;b 的梯度 b.grad：&quot;, b.grad)
+
+# 为什么只能对&quot;叶子节点&quot;取 grad？因为 PyTorch 只为 requires_grad=True 的
+# 叶子张量（也就是我们自己创建、参与计算起点的那几个）保存梯度。
+# 中间结果 z、loss 不是叶子节点，它们的 .grad 默认不会被填充，
+# 直接访问还会触发警告，所以这里不做打印，只做文字说明。
+
+# 重要坑点：默认情况下，同一个计算图只能 backward 一次。
+# 如果再次 loss.backward() 会报错，除非传入 retain_graph=True。
+# 本脚本后面&quot;选读&quot;部分会专门演示这一点。
+
+# =============================================================================
+# 第五部分：禁用梯度跟踪
+# =============================================================================
+# 有时候我们&quot;不想&quot;记录梯度，例如：
+#   1) 模型已经训练好，只是拿来做预测（只做前向，不做反向）；
+#   2) 把某些参数&quot;冻结&quot;（冻结参数：不参与更新）。
+# 这时可以用 torch.no_grad() 包住代码，或使用 detach()。
+
+print(&quot;\n===== 禁用梯度跟踪 =====&quot;)
+
+# 正常计算：因为 w、b 需要梯度，所以结果 z 也会跟踪梯度。
+z = torch.matmul(x, w) + b
+print(&quot;正常计算后 z.requires_grad：&quot;, z.requires_grad)  # True
+
+# 方法一：torch.no_grad() 代码块。
+# 在这个块里做的所有计算，都不再跟踪梯度，计算更快、更省内存。
+with torch.no_grad():
+    z = torch.matmul(x, w) + b
+    print(&quot;no_grad 块内 z.requires_grad：&quot;, z.requires_grad)  # False
+
+# 方法二：detach()。
+# 它会&quot;复制&quot;出一个与梯度历史切断的新张量，值和原来一样，但不再求导。
+z = torch.matmul(x, w) + b
+z_det = z.detach()
+print(&quot;detach 后 z_det.requires_grad：&quot;, z_det.requires_grad)  # False
+
+# =============================================================================
+# 第六部分（选读）：梯度累加 与 雅可比积
+# =============================================================================
+# 这部分稍进阶，初学可先了解结论，后面讲&quot;优化器&quot;时还会遇到。
+#
+# 关键结论 1：梯度会&quot;累加&quot;。
+#   如果对同一个图多次 backward，梯度会不断加到 .grad 上（而不是覆盖）。
+#   所以真实训练中，每个 batch 前要先把梯度清零（优化器会自动做这件事）。
+#
+# 关键结论 2：当输出不是标量而是张量时，需要给 backward 传入一个向量，
+#   这算的是&quot;雅可比积&quot;，而非普通标量梯度。
+
+print(&quot;\n===== 选读：梯度累加演示 =====&quot;)
+
+# inp 是一个 4×5 的&quot;单位矩阵&quot;（对角线上是 1，其余是 0），需要求梯度。
+inp = torch.eye(4, 5, requires_grad=True)
+
+# 做点运算得到输出 out：先每个元素 +1，再平方，最后转置。
+# .t() 是转置。out 是 [5, 4] 的张量（不是标量）。
+out = (inp + 1).pow(2).t()
+
+# 因为 out 是张量不是标量，backward 要传入一个和 out 形状相同的向量
+# （这里用全 1），并加 retain_graph=True 以便多次 backward。
+out.backward(torch.ones_like(out), retain_graph=True)
+print(&quot;第一次 backward 后 inp.grad：\n&quot;, inp.grad)
+
+# 第二次 backward（注意没有清零梯度），梯度会在上一次基础上继续累加。
+out.backward(torch.ones_like(out), retain_graph=True)
+print(&quot;\n第二次 backward 后 inp.grad（注意数值翻倍了）：\n&quot;, inp.grad)
+
+# 用 zero_() 把梯度清零（下划线结尾表示&quot;原地修改&quot;）。
+# 真实训练中，优化器会替我们做这一步。
+inp.grad.zero_()
+out.backward(torch.ones_like(out), retain_graph=True)
+print(&quot;\n清零后再次 backward，inp.grad：\n&quot;, inp.grad)
+
+print(&quot;\n运行完成。核心结论：&quot;)
+print(&quot;1) requires_grad=True 的张量会被 autograd 跟踪；&quot;)
+print(&quot;2) 调用 loss.backward() 后，梯度自动存到参数的 .grad 里；&quot;)
+print(&quot;3) 只做预测时用 no_grad() 或 detach() 关掉跟踪，更快更省内存；&quot;)
+print(&quot;4) 梯度默认会累加，训练时每个 batch 前要先清零。&quot;)
+</code></pre></div>
+<p>运行结果：</p>
+<figure class="fig" style="max-width:1065px"><a class="open-figure" href="fig-9.png" title="放大查看"><img src="fig-9.png" width="1065" height="1252" alt="PyTorch 入门：使用 torch.autograd 进行自动微分 · 图 9" loading="lazy"></a></figure>
+<h2 class="level-2" id="section-34">PyTorch 入门：优化模型参数</h2>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
+PyTorch 入门：优化模型参数（训练）
+===================================
+
+本文件对应官方中文教程：
+https://docs.pytorch.ac.cn/tutorials/beginner/basics/optimization_tutorial.html
+
+这是前面几课的大汇总！我们现在终于把&quot;数据、模型、自动求导&quot;串起来，
+完成完整的**训练**流程。
+
+回顾一下我们已经掌握的：
+    1) Dataset / DataLoader —— 准备和打包数据；
+    2) transforms           —— 把数据加工成模型喜欢的格式；
+    3) 构建神经网络          —— 定义模型结构；
+    4) autograd             —— 自动计算梯度（loss.backward()）。
+
+这一课要补上最后一步：**优化器(optimizer)** 和**训练循环(train loop)**。
+
+训练的本质（一句话）：
+    不断重复&quot;预测 → 算误差 → 求梯度 → 更新参数&quot;，让误差越来越小。
+
+训练的一个完整迭代过程是：
+    1) 前向传播：模型对输入做预测，得到 logits；
+    2) 算损失：用损失函数衡量&quot;预测&quot;和&quot;正确答案&quot;差多少；
+    3) 反向传播：loss.backward() 自动算出每个参数的梯度；
+    4) 更新参数：optimizer.step() 根据梯度把参数往&quot;误差变小&quot;的方向挪一点。
+
+===================================
+怎样运行？
+===================================
+在服务器终端里执行：
+    python /root/autodl-tmp/optimization_tutorial.py
+
+注意：
+    1) 需要用到 FashionMNIST 数据集（前面课程已下载到 /root/autodl-tmp/data）。
+    2) 本容器只有 CPU、内存有限，所以默认只训练 2 个 epoch。
+       如果想看准确率继续提升，把下面的 EPOCHS 改成 5 或 10 即可，
+       但 CPU 上会更耗时，也可能更吃内存。
+&quot;&quot;&quot;
+
+import torch
+from torch import nn
+from torch.utils.data import DataLoader, Subset
+from torchvision import datasets
+from torchvision.transforms import v2
+
+# 限制 PyTorch 使用的 CPU 线程数。
+# CPU 版 torch 默认会开很多线程，每个线程都会占用内存；
+# 在本容器的 2GB 内存限制下，限制为单线程能显著降低内存占用、避免被杀。
+torch.set_num_threads(1)
+
+# =============================================================================
+# 第一部分：超参数（hyperparameters）
+# =============================================================================
+# 超参数是&quot;训练前由人设定的旋钮&quot;，用来控制训练过程。和模型内部自动学习的
+# 参数（权重/偏置）不同，超参数不是靠训练学出来的，而是靠经验或调优确定。
+#
+# 三个最常见的超参数：
+#   epochs（轮次）：把整个训练集完整过几遍。越大通常学得越好，但更慢、可能过拟合。
+#   batch_size（批大小）：每次更新参数前，用多少个样本一起算。越大越快但越吃内存。
+#   learning_rate（学习率）：每次更新参数时&quot;挪多大一步&quot;。
+#       太小 → 学得慢；太大 → 可能&quot;跨过头&quot;导致训练不稳定甚至发散。
+learning_rate = 1e-3
+
+# 批大小。教程原文是 64；本容器内存有限，调小到 8 以降低内存峰值、避免被杀。
+# 内存充足时可改回 64，训练会更快。
+batch_size = 8
+
+# 本容器是 CPU 且内存有限（约 2GB），默认跑 2 轮。
+# 数据用的是下面的小样本子集，所以 2 轮也很快；完整数据 + 更多轮次请见文末说明。
+EPOCHS = 2
+
+# =============================================================================
+# 第二部分：准备数据（复用前面&quot;数据/变换&quot;课程的知识）
+# =============================================================================
+# transform：把图片转成 float32 张量并归一化到 0~1。
+transform = v2.Compose(
+    [
+        v2.ToImage(),
+        v2.ToDtype(torch.float32, scale=True),
+    ]
+)
+
+DATA_DIR = &quot;/root/autodl-tmp/data&quot;
+
+# 训练集（用来&quot;教&quot;模型）。
+training_data = datasets.FashionMNIST(
+    root=DATA_DIR,
+    train=True,
+    download=True,
+    transform=transform,
+)
+
+# 测试集（用来&quot;考&quot;模型，评估它泛化得好不好）。
+test_data = datasets.FashionMNIST(
+    root=DATA_DIR,
+    train=False,
+    download=True,
+    transform=transform,
+)
+
+# =============================================================================
+# （可选）用数据子集演示 —— 针对本容器的 2GB 内存限制
+# =============================================================================
+# 完整 FashionMNIST 有 6 万训练样本，在本容器的 2GB 内存下跑完整训练
+# 会被系统 OOM 杀掉（进程被 kill）。为了让训练流程能完整跑通、看到效果，
+# 这里用 Subset 只取一小部分样本做演示。
+#   Subset(数据集, 下标范围) 会得到原数据集的一个&quot;子集视图&quot;。
+# 内存充足的环境里，删除下面两行即可使用完整数据集。
+#
+# DataLoader 把数据打包成一批一批。
+# num_workers=0：用主进程读数据，最省内存，适合本容器。
+# batch_size 引用了上面定义的变量，改一处即可全局生效。
+train_dataloader = DataLoader(
+    Subset(training_data, range(2000)),  # 只取训练集前 2000 个样本
+    batch_size=batch_size,
+    num_workers=0,
+)
+test_dataloader = DataLoader(
+    Subset(test_data, range(500)),       # 只取测试集前 500 个样本
+    batch_size=batch_size,
+    num_workers=0,
+)
+
+# =============================================================================
+# 第三部分：定义模型（复用&quot;构建模型&quot;课程的知识）
+# =============================================================================
+class NeuralNetwork(nn.Module):
+    def __init__(self):
+        super().__init__()
+        # 把 28×28 的图片展平成 784 个数字。
+        self.flatten = nn.Flatten()
+        # 一串全连接层 + 激活函数，最后输出 10 个类别对应的 logits。
+        # 注：教程原文隐藏层是 512；本容器内存有限，这里改用 128 以减少
+        # 参数量和计算量，避免内存不足。内存充足时改回 512 效果会更好。
+        self.linear_relu_stack = nn.Sequential(
+            nn.Linear(28 * 28, 128),
+            nn.ReLU(),
+            nn.Linear(128, 128),
+            nn.ReLU(),
+            nn.Linear(128, 10),
+        )
+
+    def forward(self, x):
+        x = self.flatten(x)
+        logits = self.linear_relu_stack(x)
+        return logits
+
+model = NeuralNetwork()
+
+# =============================================================================
+# 第四部分：损失函数（loss function）
+# =============================================================================
+# 损失函数衡量&quot;预测值&quot;和&quot;真实标签&quot;差多少。训练目标就是最小化损失。
+#
+# 这里用 CrossEntropyLoss（交叉熵损失），它是分类任务最常用的损失函数。
+# 特点：它内部会自动先做 softmax 归一化，再算误差，
+# 所以可以直接把模型的原始输出 logits 传进来，标签用整数(0~9)即可。
+loss_fn = nn.CrossEntropyLoss()
+
+# =============================================================================
+# 第五部分：优化器（optimizer）
+# =============================================================================
+# 优化器负责&quot;根据梯度更新参数&quot;。它封装了&quot;怎么更新&quot;的具体算法。
+#
+# 这里用 SGD（随机梯度下降），是最经典的优化算法。
+# 构造它时要告诉它两件事：
+#   1) 要优化哪些参数 —— model.parameters() 返回模型里所有可训练参数；
+#   2) 学习率 lr。
+# 除了 SGD，还有 Adam、RMSProp 等，对不同任务效果可能更好。
+optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate)
+
+# =============================================================================
+# 第六部分：训练循环（train loop）
+# =============================================================================
+# 训练循环做的是：遍历训练集，反复&quot;预测→算损失→反向传播→更新参数&quot;。
+def train_loop(dataloader, model, loss_fn, optimizer):
+    # 训练集总样本数（用于打印进度）。
+    size = len(dataloader.dataset)
+
+    # 把模型切换到&quot;训练模式&quot;。
+    # 对含 BatchNorm / Dropout 的网络很重要；本例没有这些层，但这是好习惯。
+    model.train()
+
+    # enumerate 会同时给出&quot;批次编号 batch&quot;和&quot;该批数据 (X, y)&quot;。
+    for batch, (X, y) in enumerate(dataloader):
+        # 第 1 步：前向传播，模型输出预测值（logits）。
+        pred = model(X)
+        # 第 2 步：计算预测值和真实标签之间的损失。
+        loss = loss_fn(pred, y)
+
+        # 第 3 步：反向传播，算出每个参数的梯度。
+        loss.backward()
+        # 第 4 步：优化器根据梯度更新参数。
+        optimizer.step()
+        # 第 5 步：把梯度清零，防止下一个 batch 的梯度累加到这一次上
+        #（上一课讲过：梯度默认会累加，所以每次更新前必须清零）。
+        optimizer.zero_grad()
+
+        # 每处理 100 个 batch 打印一次当前损失和进度，方便观察训练是否在变好。
+        if batch % 100 == 0:
+            # loss.item() 把&quot;单个数字的张量&quot;转成 Python 浮点数。
+            loss, current = loss.item(), batch * batch_size + len(X)
+            # :&gt;7f 表示右对齐、保留 7 位小数；:&gt;5d 表示右对齐、5 位整数。
+            print(f&quot;loss: {loss:&gt;7f}  [{current:&gt;5d}/{size:&gt;5d}]&quot;)
+
+# =============================================================================
+# 第七部分：测试循环（test loop）
+# =============================================================================
+# 测试循环做的是：在测试集上评估模型表现（准确率、平均损失），
+# 但不更新参数（所以用 no_grad 关掉梯度计算）。
+def test_loop(dataloader, model, loss_fn):
+    # 把模型切换到&quot;评估模式&quot;（和 train() 对应，同样是针对 BN/Dropout 的好习惯）。
+    model.eval()
+
+    size = len(dataloader.dataset)
+    num_batches = len(dataloader)
+    test_loss, correct = 0, 0
+
+    # torch.no_grad()：测试阶段不需要算梯度，关掉它能省内存、加快速度。
+    with torch.no_grad():
+        for X, y in dataloader:
+            pred = model(X)
+            # 累加每个 batch 的损失（.item() 取出标量）。
+            test_loss += loss_fn(pred, y).item()
+            # 统计预测正确的个数：
+            #   pred.argmax(1) 取每行概率最大的类别编号；
+            #   与真实标签 y 比较得到 True/False；
+            #   .type(torch.float) 把 True/False 转成 1/0，再 sum 求和。
+            correct += (pred.argmax(1) == y).type(torch.float).sum().item()
+
+    # 平均损失 = 总损失 / batch 数。
+    test_loss /= num_batches
+    # 准确率 = 正确个数 / 样本总数。
+    correct /= size
+    print(f&quot;Test Error: \n Accuracy: {(100*correct):&gt;0.1f}%, Avg loss: {test_loss:&gt;8f} \n&quot;)
+
+# =============================================================================
+# 第八部分：主训练流程
+# =============================================================================
+# 每个 epoch（轮次）里：先训练一遍，再测试一遍，看准确率有没有提升。
+for t in range(EPOCHS):
+    print(f&quot;Epoch {t+1}\n-------------------------------&quot;)
+    train_loop(train_dataloader, model, loss_fn, optimizer)
+    test_loop(test_dataloader, model, loss_fn)
+
+print(&quot;Done!&quot;)
+
+print(&quot;\n运行完成。核心结论：&quot;)
+print(&quot;1) 训练 = 反复执行「预测 → 损失 → backward 求梯度 → optimizer.step 更新参数」；&quot;)
+print(&quot;2) 每次更新前要 optimizer.zero_grad() 清空梯度，避免累加；&quot;)
+print(&quot;3) 测试时用 model.eval() + torch.no_grad()，只评估不训练；&quot;)
+print(&quot;4) 随着 epoch 增加，损失下降、准确率上升，说明模型在逐渐学会分类。&quot;)
+</code></pre></div>
+<p>运行结果：</p>
+<figure class="fig" style="max-width:1317px"><a class="open-figure" href="fig-10.png" title="放大查看"><img src="fig-10.png" width="1317" height="677" alt="PyTorch 入门：优化模型参数 · 图 10" loading="lazy"></a></figure>
+<h2 class="level-2" id="section-35">PyTorch 入门：保存和加载模型</h2>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
+PyTorch 入门：保存与加载模型
+=============================
+
+本文件对应官方中文教程：
+https://docs.pytorch.ac.cn/tutorials/beginner/basics/saveloadrun_tutorial.html
+
+学到这里，我们已经能训练一个模型了。但训练好的模型如果一关程序就消失，
+那就太可惜了。所以这一课要解决的是：**如何把训练好的模型&quot;存&quot;起来，以后再&quot;读&quot;出来用。**
+
+这就好比：
+    你花很久做了一份笔记（训练模型），
+    需要把它保存到硬盘（torch.save），
+    下次再打开继续用（torch.load）。
+
+本教程会讲两种保存方式：
+    1) 只保存&quot;模型权重&quot;（state_dict）—— 推荐做法，更安全、更通用；
+    2) 保存&quot;整个模型&quot;（含结构）—— 方便，但依赖代码里的类定义。
+
+===================================
+关于本容器的内存说明
+===================================
+官方教程用的是 VGG16 这个大型模型，还需要下载 528MB 的预训练权重。
+本容器只有 2GB 内存，跑 VGG16 会直接 OOM（内存不足被杀）。
+
+所以这里改用一个小模型来演示**完全相同的核心概念**：
+    state_dict、torch.save、torch.load、load_state_dict、model.eval()
+这些概念和模型大小无关，学会后对任何模型都通用。
+
+===================================
+怎样运行？
+===================================
+在服务器终端里执行：
+    python /root/autodl-tmp/saveloadrun_tutorial.py
+
+运行后会在 /root/autodl-tmp 下生成两个文件：
+    model_weights.pth  —— 只含权重的文件
+    model.pth          —— 含整个模型的文件
+&quot;&quot;&quot;
+
+import torch
+from torch import nn
+
+# =============================================================================
+# 第一部分：定义一个小模型
+# =============================================================================
+# 为了演示保存/加载，我们先定义一个简单的神经网络。
+# 它和前面&quot;构建模型&quot;课程里的结构类似：展平 + 两个全连接层。
+#
+# 先记住一个关键认知（后面讲 state_dict 时会用到）：
+#   &quot;有可学习参数&quot;的层才有需要保存的东西；&quot;没有参数&quot;的层则没有。
+#   本模型里：
+#       nn.Flatten —— 只是把形状改一下，没有任何可学习参数；
+#       nn.ReLU    —— 只是一个固定公式 max(0,x)，也没有参数；
+#       nn.Linear  —— 有 weight（权重）和 bias（偏置），是真正&quot;学习&quot;的东西。
+class NeuralNetwork(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.flatten = nn.Flatten()
+
+        # nn.Sequential 是一个&quot;顺序容器&quot;，里面的模块会自动编号：
+        #   下标 0 → nn.Linear(28*28, 128)   ← 有 weight 和 bias
+        #   下标 1 → nn.ReLU()               ← 无参数
+        #   下标 2 → nn.Linear(128, 10)      ← 有 weight 和 bias
+        # 这个编号，稍后会体现在 state_dict 的参数名里（如 .0.weight）。
+        self.linear_relu_stack = nn.Sequential(
+            nn.Linear(28 * 28, 128),
+            nn.ReLU(),
+            nn.Linear(128, 10),
+        )
+
+    def forward(self, x):
+        x = self.flatten(x)
+        return self.linear_relu_stack(x)
+
+# 创建模型实例。注意：此时各层的权重/偏置是&quot;随机初始化&quot;的，
+# 还不是训练好的值；但保存/加载的机制和训练好的模型完全一样。
+model = NeuralNetwork()
+
+# =============================================================================
+# 第二部分：认识 state_dict
+# =============================================================================
+# 【什么是 state_dict？】
+#   state_dict 是 PyTorch 模型内部的一个普通 Python 字典(dict)。
+#   它把&quot;每个可学习参数的名字&quot;映射到&quot;该参数的张量&quot;。
+#
+#   打个比方：state_dict 就像一张&quot;员工花名册&quot;——
+#       key（键）= 员工名字（参数名）
+#       value（值）= 该员工的档案（参数张量，里面是一堆数字）
+#   模型&quot;学到的东西&quot;，全部藏在这些参数张量的数字里。
+#   所以&quot;保存模型&quot;，本质上就是把这张花名册存到硬盘。
+
+# 【.items() 是什么？】
+#   字典的 .items() 方法会返回&quot;一堆 (键, 值) 对&quot;，方便逐个遍历。
+#   for name, param in ... 是 Python 的&quot;解包&quot;语法：
+#       每次循环，把&quot;键&quot;放进 name，把&quot;值&quot;放进 param。
+print(&quot;===== state_dict 里有哪些参数 =====&quot;)
+for name, param in model.state_dict().items():
+    # f-string 里的 {name:35s} 表示：把 name 按字符串、左对齐、占 35 个字符宽度。
+    # 这样打印出来参数名会整整齐齐排成一列，方便阅读。
+    # param.shape 是形状；param.numel() 是&quot;这个张量里一共有多少个数字&quot;。
+    # 例如 (128, 784) 的形状，就是 128×784 = 100352 个数字。
+    print(f&quot;{name:35s} 形状 {tuple(param.shape)} 共 {param.numel():&gt;7d} 个数字&quot;)
+
+# 下面这段解释&quot;为什么 state_dict 里只有 4 个参数&quot;：
+#   因为只有 nn.Linear 层有可学习参数（weight 和 bias），
+#   而 Flatten、ReLU 没有参数。本模型有两个 Linear 层，
+#   每层有 weight + bias 两个参数，所以一共 2×2 = 4 个。
+#
+# 参数名的含义拆解，以 &quot;linear_relu_stack.0.weight&quot; 为例：
+#   linear_relu_stack —— 我们在 __init__ 里定义的属性名（那个 Sequential）
+#   .0                —— Sequential 里的第 0 个子模块（第一个 Linear）
+#   .weight           —— 这个 Linear 层的&quot;权重&quot;
+# 同理 &quot;linear_relu_stack.2.bias&quot; 就是 Sequential 第 2 个子模块（第二个 Linear）的偏置。
+# 注意没有 .1 和 .3，因为下标 1、3 是 ReLU，它们没有参数。
+
+# 再单独打印一个参数的前几个具体数值，直观感受&quot;参数就是一堆数字&quot;。
+print(&quot;\n例如第一个权重 linear_relu_stack.0.weight 的前 5 个值是：&quot;)
+print(model.state_dict()[&quot;linear_relu_stack.0.weight&quot;].flatten()[:5].tolist())
+
+# =============================================================================
+# 第三部分：保存模型权重（推荐做法）
+# =============================================================================
+# 【torch.save 做了什么？】
+#   torch.save(要保存的对象, 文件路径) 会把 Python 对象&quot;序列化&quot;（转成二进制）
+#   写进一个文件里。这个文件用什么扩展名无所谓（.pth / .pt 都只是约定俗成），
+#   关键是里面的内容能被 torch.load 读回来。
+#
+# 这里我们保存的是 model.state_dict()（只含参数，不含结构）。
+WEIGHTS_PATH = &quot;/root/autodl-tmp/model_weights.pth&quot;
+torch.save(model.state_dict(), WEIGHTS_PATH)
+print(&quot;\n已保存模型权重到：&quot;, WEIGHTS_PATH)
+
+# =============================================================================
+# 第四部分：加载模型权重到新实例
+# =============================================================================
+# 既然只保存了&quot;参数&quot;没保存&quot;结构&quot;，那么加载时就要我们自己先把结构再搭一遍。
+# 所以正确流程分三步：
+
+# 步骤 1：新建一个&quot;结构完全相同&quot;的模型。
+#         此刻它的参数是随机初始化的（等于一个&quot;还没学会&quot;的模型）。
+model2 = NeuralNetwork()
+
+# 步骤 2：用 torch.load 把保存的参数从硬盘读回来。
+#         weights_only=True 是安全最佳实践（含义见下方【为什么】）。
+state_dict = torch.load(WEIGHTS_PATH, weights_only=True)
+
+# 步骤 3：load_state_dict 按&quot;参数名&quot;一一匹配，把读回来的参数复制到 model2 里。
+#         只要名字对得上，就会把 model2 的随机参数替换成保存好的参数。
+model2.load_state_dict(state_dict)
+
+# 【为什么 torch.load 要用 weights_only=True？】
+#   torch.load 底层用 Python 的 pickle 做反序列化。恶意构造的 .pth 文件
+#   可能在里面夹带&quot;执行任意代码&quot;的指令。weights_only=True 会限制反序列化，
+#   只允许还原张量等&quot;纯数据&quot;，禁止执行代码，从而避免安全风险。
+#   结论：加载&quot;权重&quot;时，一律用 weights_only=True，这是官方推荐的最佳实践。
+
+print(&quot;\n===== 验证加载是否成功 =====&quot;)
+# torch.equal(a, b) 逐个比较两个张量，完全相同就返回 True。
+# 这里比较&quot;原模型&quot;和&quot;加载后的模型2&quot;的第一个权重，确认数值一致。
+same = torch.equal(
+    model.state_dict()[&quot;linear_relu_stack.0.weight&quot;],
+    model2.state_dict()[&quot;linear_relu_stack.0.weight&quot;],
+)
+print(&quot;加载后模型2 与 原模型 的权重是否一致：&quot;, same)
+
+# =============================================================================
+# 第五部分：保存和加载&quot;整个模型&quot;（含结构）
+# =============================================================================
+# 另一种做法：不存 state_dict，而是直接存 model 对象本身（结构 + 参数一起存）。
+MODEL_PATH = &quot;/root/autodl-tmp/model.pth&quot;
+torch.save(model, MODEL_PATH)
+print(&quot;\n已保存整个模型到：&quot;, MODEL_PATH)
+
+# 【加载整个模型为什么必须 weights_only=False？】
+#   保存整个 model 时，pickle 把&quot;类的结构&quot;也一起序列化了。
+#   加载时需要还原这个类的结构，而 weights_only=True 会禁止这种还原，
+#   所以必须显式设为 False。
+#
+#   代价/前提：代码里必须能访问到 NeuralNetwork 这个类的定义。
+#   也就是说，如果你把 model.pth 拿到另一个没有定义 NeuralNetwork 的地方加载，
+#   就会报错。这正是&quot;保存整个模型&quot;不如&quot;保存 state_dict&quot;灵活的原因之一。
+model3 = torch.load(MODEL_PATH, weights_only=False)
+print(&quot;已从&quot;, MODEL_PATH, &quot;加载整个模型&quot;)
+
+# 同样验证权重一致。
+same3 = torch.equal(
+    model.state_dict()[&quot;linear_relu_stack.0.weight&quot;],
+    model3.state_dict()[&quot;linear_relu_stack.0.weight&quot;],
+)
+print(&quot;整个模型加载后，权重是否一致：&quot;, same3)
+
+# =============================================================================
+# 第六部分：推理前记得 model.eval()
+# =============================================================================
+# 模型有两种模式：train（训练）和 eval（评估/推理）。
+# 区别体现在 Dropout、BatchNorm 这类&quot;训练和推理行为不同&quot;的层上：
+#   - Dropout：训练时随机&quot;丢弃&quot;一部分神经元（防过拟合）；推理时要全部保留。
+#   - BatchNorm：训练时用当前 batch 的统计量；推理时用训练阶段累计的全局统计量。
+# 如果推理前不切到 eval 模式，这些层会按&quot;训练&quot;方式工作，导致结果不稳定、不一致。
+#
+# 我们这个小模型里没有 Dropout/BatchNorm，所以看不出区别；
+# 但官方明确要求：做预测前一定要调用 model.eval()，这是必须养成的习惯。
+model2.eval()
+model3.eval()
+
+# torch.no_grad()：推理阶段不需要算梯度，关掉它更快、更省内存（前面 autograd 课讲过）。
+# 用一个随机输入跑一次，确认加载后的模型能正常做预测。
+with torch.no_grad():
+    sample = torch.randn(1, 28, 28)
+    out = model2(sample)
+print(&quot;\n加载后的模型对随机输入做预测，输出形状：&quot;, out.shape)
+print(&quot;（输出 10 个数字，对应 10 个类别的 logits）&quot;)
+
+print(&quot;\n运行完成。核心结论：&quot;)
+print(&quot;1) 模型学到的知识 = state_dict 里的参数张量；&quot;)
+print(&quot;2) 推荐做法：torch.save(model.state_dict(), ...) 保存权重，&quot;)
+print(&quot;   以后用 model.load_state_dict(torch.load(..., weights_only=True)) 加载；&quot;)
+print(&quot;3) 也可以 torch.save(model, ...) 存整个模型，但加载时依赖类定义，且需 weights_only=False；&quot;)
+print(&quot;4) 做推理前一定要 model.eval()。&quot;)
+</code></pre></div>
+<p>运行结果：</p>
+<figure class="fig" style="max-width:1338px"><a class="open-figure" href="fig-11.png" title="放大查看"><img src="fig-11.png" width="1338" height="791" alt="PyTorch 入门：保存和加载模型 · 图 11" loading="lazy"></a></figure>
+<h2 class="level-2" id="section-36">PyTorch 综合讲解：卷积神经网络(CNN) 与 训练分类器</h2>
+<div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
+PyTorch 综合讲解：卷积神经网络(CNN) 与 训练分类器
+==================================================
+
+本文件综合讲解官方两个教程（60 分钟闪击系列），它们之间是&quot;递进&quot;关系：
+
+1) 神经网络（讲底层原理）：
+   https://docs.pytorch.ac.cn/tutorials/beginner/blitz/neural_networks_tutorial.html
+   核心：如何用 torch.nn 定义一个卷积神经网络，以及训练的三个底层步骤
+   —— 算损失 → 反向传播求梯度 → 更新权重（手动实现，看清内部发生了什么）。
+
+2) 训练分类器（讲工程实践）：
+   https://docs.pytorch.ac.cn/tutorials/beginner/blitz/cifar10_tutorial.html
+   核心：完整训练一个图像分类器
+   —— 加载数据 → 定义 CNN → 定义损失函数和优化器 → 训练循环 → 测试准确率。
+
+本脚本把两者串成一条完整主线：
+   前半段 = 教程 1（定义 CNN + 手动走一遍训练三步，理解原理）
+   后半段 = 教程 2（用优化器完整训练 CIFAR10 分类器，理解实践）
+
+===================================
+数据集：CIFAR10
+===================================
+CIFAR-10 是经典图像分类数据集：
+   - 6 万张 32×32 的彩色图片（3 通道 RGB），分 10 个类别；
+   - 类别：飞机、汽车、鸟、猫、鹿、狗、青蛙、马、船、卡车；
+   - 训练集 5 万张，测试集 1 万张。
+
+===================================
+运行环境（GPU）
+===================================
+本脚本会自动检测 GPU：有 CUDA 就用 GPU，否则退回 CPU。
+在 GPU 上运行：
+    python /root/autodl-tmp/cnn_classifier_tutorial.py
+
+第一次运行会自动下载 CIFAR10（约 170MB），保存到 ./data 目录。
+&quot;&quot;&quot;
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+import torch.optim as optim
+import torchvision
+from torchvision.transforms import v2
+
+# CIFAR10 官方下载地址（cs.toronto.edu）在国内往往极慢，这里改用国内高速镜像，
+# 文件内容与官方一致（md5 相同），可正常通过 torchvision 的完整性校验。
+torchvision.datasets.CIFAR10.url = (
+    &quot;https://dataset.bj.bcebos.com/cifar/cifar-10-python.tar.gz&quot;
+)
+
+# =============================================================================
+# 主流程
+# =============================================================================
+# 用 main() 函数包住所有代码，配合最后的 if __name__ == &quot;__main__&quot; 一起使用。
+# 为什么？因为 DataLoader 设置了 num_workers=2（多进程加载数据），
+# 多进程在 Windows 上要求入口点必须这样保护，否则会报错；Linux 上也是好习惯。
+def main():
+    # -------------------------------------------------------------------------
+    # 第一部分：选择设备（GPU / CPU）
+    # -------------------------------------------------------------------------
+    # torch.cuda.is_available() 判断当前机器有没有可用的 NVIDIA GPU。
+    # 有就用 &quot;cuda&quot;（GPU 训练，速度远快于 CPU），没有就退回 &quot;cpu&quot;。
+    device = torch.device(&quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;)
+    print(&quot;使用设备：&quot;, device)
+
+    # -------------------------------------------------------------------------
+    # 第二部分：加载并归一化 CIFAR10 数据
+    # -------------------------------------------------------------------------
+    # transform 是&quot;图片预处理流水线&quot;，读取每张图片时自动执行。这里三步：
+    #   1) v2.ToImage()      —— 把 PIL 图片转成 PyTorch 图像张量 [C,H,W]；
+    #   2) v2.ToDtype(..., scale=True) —— 转成 float32，并把像素从 0~255 缩到 0~1；
+    #   3) v2.Normalize((0.5,0.5,0.5), (0.5,0.5,0.5)) —— 归一化到 [-1,1]。
+    #
+    # Normalize 的公式是：(x - mean) / std。
+    # 三个通道都用 mean=0.5、std=0.5，即 (x-0.5)/0.5 = 2x-1，
+    # 把 [0,1] 映射到 [-1,1]。这样做能让输入数值以 0 为中心，训练更稳定。
+    transform = v2.Compose([
+        v2.ToImage(),
+        v2.ToDtype(torch.float32, scale=True),
+        v2.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)),
+    ])
+
+    # batch_size=4：每次更新参数前，用 4 张图片一起算。
+    # （教程原文就是 4，因为演示图片和训练进度方便；实际训练常用 32/64/128。）
+    batch_size = 4
+
+    # 训练集（train=True）：用来&quot;教&quot;模型。
+    trainset = torchvision.datasets.CIFAR10(
+        root=&quot;./data&quot;, train=True, download=True, transform=transform
+    )
+    # DataLoader 把训练集切成一批一批，shuffle=True 每轮随机打乱顺序。
+    # num_workers=2：用 2 个子进程并行读数据，加快速度（GPU 上尤其重要）。
+    trainloader = torch.utils.data.DataLoader(
+        trainset, batch_size=batch_size, shuffle=True, num_workers=2
+    )
+
+    # 测试集（train=False）：用来&quot;考&quot;模型，看它泛化得好不好。
+    testset = torchvision.datasets.CIFAR10(
+        root=&quot;./data&quot;, train=False, download=True, transform=transform
+    )
+    # 测试时不打乱（shuffle=False），结果更容易复现和对比。
+    testloader = torch.utils.data.DataLoader(
+        testset, batch_size=batch_size, shuffle=False, num_workers=2
+    )
+
+    # 10 个类别的名称（数字标签 0~9 对应的实际含义）。
+    classes = (&quot;plane&quot;, &quot;car&quot;, &quot;bird&quot;, &quot;cat&quot;, &quot;deer&quot;,
+               &quot;dog&quot;, &quot;frog&quot;, &quot;horse&quot;, &quot;ship&quot;, &quot;truck&quot;)
+
+    # -------------------------------------------------------------------------
+    # 第三部分：定义一个卷积神经网络（CNN）
+    # -------------------------------------------------------------------------
+    # 这是经典的 LeNet 风格网络。相比&quot;全是全连接层&quot;的网络，这里引入两种新层：
+    #
+    #   nn.Conv2d(输入通道, 输出通道, 卷积核大小)
+    #     —— 卷积层。用一个 5×5 的小&quot;卷积核&quot;在图片上滑动，每次对局部区域
+    #        做加权求和，从而提取局部特征（如边缘、纹理）。
+    #        &quot;输入通道&quot;：RGB 彩色图是 3，灰度图是 1；
+    #        &quot;输出通道&quot;：这一层要学出多少个不同的特征图。
+    #
+    #   nn.MaxPool2d(2, 2)
+    #     —— 最大池化层。用 2×2 的窗口在特征图上滑动，每个窗口只保留最大值，
+    #        从而把尺寸缩小一半。作用：减少计算量、保留主要特征、增强鲁棒性。
+    #
+    # 这两种层都是&quot;局部连接 + 权重共享&quot;，比全连接更适合图像，参数也更少。
+    class Net(nn.Module):
+        def __init__(self):
+            super().__init__()
+            # 卷积层 1：3 通道(彩色) → 6 通道，5×5 卷积核。
+            self.conv1 = nn.Conv2d(3, 6, 5)
+            # 池化层：2×2 窗口，尺寸减半。
+            self.pool = nn.MaxPool2d(2, 2)
+            # 卷积层 2：6 通道 → 16 通道，5×5 卷积核。
+            self.conv2 = nn.Conv2d(6, 16, 5)
+            # 三个全连接层，做最终的分类。
+            # 为什么是 16*5*5？见 forward 里的形状推导。
+            self.fc1 = nn.Linear(16 * 5 * 5, 120)
+            self.fc2 = nn.Linear(120, 84)
+            self.fc3 = nn.Linear(84, 10)
+
+        def forward(self, x):
+            # 输入 x 形状：[batch, 3, 32, 32]
+            # 卷积会把高宽变小：每边减少 (卷积核大小 - 1) = 4，
+            # 所以 32 → 28。输出 [batch, 6, 28, 28]。
+            x = self.pool(F.relu(self.conv1(x)))   # 池化减半 → [batch, 6, 14, 14]
+            # 第二个卷积：14 → 10。输出 [batch, 16, 10, 10]。
+            x = self.pool(F.relu(self.conv2(x)))   # 池化减半 → [batch, 16, 5, 5]
+            # 展平：把 [16, 5, 5] 拉成一维 16*5*5 = 400 → [batch, 400]。
+            x = torch.flatten(x, 1)
+            # 依次通过三个全连接层，最后输出 10 个类别对应的 logits。
+            x = F.relu(self.fc1(x))   # [batch, 120]
+            x = F.relu(self.fc2(x))   # [batch, 84]
+            x = self.fc3(x)           # [batch, 10]
+            return x
+
+    net = Net().to(device)  # 把模型搬到 GPU/CPU 上。
+    print(&quot;\n===== 网络结构 =====&quot;)
+    print(net)
+
+    # 观察可学习参数：net.parameters() 返回模型里所有需要训练的参数。
+    # 卷积层和全连接层都有参数（weight 和 bias）；池化层、ReLU、flatten 没有参数。
+    params = list(net.parameters())
+    print(&quot;\n可学习参数张量个数：&quot;, len(params))
+    print(&quot;第 1 个参数（conv1 的权重）形状：&quot;, params[0].shape)  # [6, 3, 5, 5]
+
+    # -------------------------------------------------------------------------
+    # 第四部分：训练三步的底层原理（来自&quot;神经网络&quot;教程）
+    # -------------------------------------------------------------------------
+    # 在引入优化器之前，先手动走一遍训练的核心步骤，看清底层发生了什么。
+    # 训练的本质就是反复做这四步：
+    #   1) 前向传播：把输入喂给网络，得到输出；
+    #   2) 算损失：衡量输出和正确答案差多少；
+    #   3) 反向传播：loss.backward() 自动算出每个参数该往哪调（梯度）；
+    #   4) 更新权重：weight = weight - learning_rate * gradient。
+    #
+    # 后面用优化器时，其实只是把第 4 步&quot;自动&quot;完成而已。
+
+    # 取一个训练 batch，观察数据形状。
+    dataiter = iter(trainloader)
+    images, labels = next(dataiter)
+    images, labels = images.to(device), labels.to(device)  # 数据和模型要在同一设备
+    print(&quot;\n一个 batch 的图片形状：&quot;, images.shape)   # [4, 3, 32, 32]
+    print(&quot;一个 batch 的标签形状：&quot;, labels.shape)   # [4]
+
+    # 分类任务用 CrossEntropyLoss（交叉熵损失）。
+    # 说明：教程 1 里用的是 MSELoss（均方误差），那只是为了演示&quot;损失函数&quot;这个概念；
+    #       真实分类任务的标准做法是 CrossEntropyLoss，它会先做 softmax 再算交叉熵。
+    criterion = nn.CrossEntropyLoss()
+
+    # 前向 + 算损失。
+    outputs = net(images)
+    loss = criterion(outputs, labels)
+    print(&quot;手动前向算出的损失：&quot;, round(loss.item(), 4))
+
+    # 反向传播：先清空旧梯度，再 backward 求新梯度。
+    # 为什么先清空？因为梯度默认是&quot;累加&quot;的，不清空会越叠越多。
+    net.zero_grad()
+    loss.backward()
+    print(&quot;conv1 偏置的梯度（前 6 个）：&quot;, net.conv1.bias.grad[:6].tolist())
+
+    # 手动更新权重（不依赖优化器）：
+    #   对每个参数 f，执行 f = f - 学习率 * 梯度。
+    #   torch.no_grad() 包住它，表示&quot;这次更新不需要再跟踪梯度&quot;。
+    learning_rate = 0.01
+    with torch.no_grad():
+        for f in net.parameters():
+            f -= f.grad * learning_rate
+    print(&quot;已手动更新一次权重（这就是优化器内部在做的事）\n&quot;)
+
+    # -------------------------------------------------------------------------
+    # 第五部分：用优化器做完整训练（来自&quot;训练分类器&quot;教程）
+    # -------------------------------------------------------------------------
+    # 手动更新又啰嗦又容易出错，所以实践中都用 torch.optim 里的优化器。
+    #   optim.SGD 是&quot;随机梯度下降&quot;，最经典的优化算法；
+    #   momentum=0.9 表示带&quot;动量&quot;，能让收敛更快、更稳（像小球下山时带惯性）。
+    criterion = nn.CrossEntropyLoss()
+    optimizer = optim.SGD(net.parameters(), lr=0.001, momentum=0.9)
+
+    EPOCHS = 2  # 教程原文跑 2 轮；轮次越多通常效果越好，但更耗时。
+
+    print(&quot;===== 开始训练 =====&quot;)
+    for epoch in range(EPOCHS):
+        running_loss = 0.0
+        # enumerate 给出 (批次编号, (图片, 标签))。
+        for i, data in enumerate(trainloader, 0):
+            inputs, labels = data
+            inputs, labels = inputs.to(device), labels.to(device)  # 搬到 GPU
+
+            # 标准五步（和前面手动原理完全对应）：
+            optimizer.zero_grad()                 # 1) 清空梯度（防止累加）
+            outputs = net(inputs)                 # 2) 前向
+            loss = criterion(outputs, labels)     # 3) 算损失
+            loss.backward()                       # 4) 反向传播求梯度
+            optimizer.step()                      # 5) 优化器自动更新权重
+
+            running_loss += loss.item()
+            # 每 2000 个 batch 打印一次平均损失，观察训练是否在变好。
+            # （CIFAR10 共 50000/4 = 12500 个 batch，2000 个 batch 打印一次较合理。）
+            if i % 2000 == 1999:
+                print(f&quot;[epoch {epoch+1}, batch {i+1:5d}] 平均 loss: {running_loss/2000:.3f}&quot;)
+                running_loss = 0.0
+
+    print(&quot;训练完成&quot;)
+
+    # -------------------------------------------------------------------------
+    # 第六部分：测试准确率（来自&quot;训练分类器&quot;教程）
+    # -------------------------------------------------------------------------
+    # 在测试集上统计&quot;预测对了多少&quot;，得到准确率，评估模型泛化能力。
+    correct = 0
+    total = 0
+    # 测试阶段不需要梯度，用 no_grad 关掉它，更快、更省显存。
+    with torch.no_grad():
+        for data in testloader:
+            images, labels = data
+            images, labels = images.to(device), labels.to(device)
+            outputs = net(images)
+            # torch.max(outputs, 1) 返回 (每行的最大值, 最大值对应的类别编号)。
+            # 我们只关心类别编号 predicted。
+            _, predicted = torch.max(outputs, 1)
+            total += labels.size(0)                        # 累加样本总数
+            correct += (predicted == labels).sum().item()  # 累加预测正确的个数
+
+    print(f&quot;\n测试集准确率：{100 * correct / total:.2f} %&quot;)
+    print(&quot;（这个小型 CNN 训练 2 轮，准确率通常在 50%~60% 左右；&quot;)
+    print(&quot;  换更大模型、更多轮次、更强数据增强，准确率会明显上升）&quot;)
+
+    # -------------------------------------------------------------------------
+    # 第七部分：保存模型（衔接&quot;保存与加载模型&quot;课程）
+    # -------------------------------------------------------------------------
+    PATH = &quot;./cifar_net.pth&quot;
+    torch.save(net.state_dict(), PATH)
+    print(&quot;模型权重已保存到：&quot;, PATH)
+
+    print(&quot;\n运行完成。核心结论：&quot;)
+    print(&quot;1) CNN = 卷积层(提取局部特征) + 池化层(缩小尺寸) + 全连接层(分类)；&quot;)
+    print(&quot;2) 训练的底层三步：前向 → 算损失 → backward 求梯度 → 更新权重；&quot;)
+    print(&quot;3) 实践中用优化器自动完成第 4 步，训练循环固定为：&quot;)
+    print(&quot;     zero_grad → 前向 → 算损失 → backward → step；&quot;)
+    print(&quot;4) 测试时用 torch.no_grad() 并统计准确率；&quot;)
+    print(&quot;5) 模型和数据要放在同一设备上（GPU/CPU）。&quot;)
+
+# Python 入口保护：多进程(num_workers&gt;0)时必需，避免子进程重复执行主流程。
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></div>
+<p>运行结果：</p>
+<figure class="fig" style="max-width:1492px"><a class="open-figure" href="fig-12.png" title="放大查看"><img src="fig-12.png" width="1492" height="1438" alt="PyTorch 综合讲解：卷积神经网络(CNN) 与 训练分类器 · 图 12" loading="lazy"></a></figure></div>
+ <div class="next"><a href="../../index.html"><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg>Blog</a><a href="../torch2/index.html"><small><span class="zh">下一篇</span><span class="en" lang="en">Next</span> <svg class="ico i-arrow" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></small><span class="zh">Pytorch-2</span><span class="en" lang="en">Pytorch-2</span></a></div>
+ </article>
+ <aside><h3><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg><span class="zh">本篇目录</span><span class="en" lang="en">Contents</span></h3><button type="button" class="toc-btn" aria-expanded="false" aria-controls="contents"><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg><span class="zh">本篇目录</span><span class="en" lang="en">Contents</span></button><div id="contents" lang="zh-CN"><a href="#section-1" class="lvl-2">PyTorch 张量（Tensor）入门笔记</a><a href="#section-24" class="lvl-2">PyTorch 入门：Dataset 和 DataLoader</a><a href="#section-31" class="lvl-2">PyTorch 入门：Transforms（变换）</a><a href="#section-32" class="lvl-2">PyTorch 入门：构建神经网络</a><a href="#section-33" class="lvl-2">PyTorch 入门：使用 torch.autograd 进行自动微分</a><a href="#section-34" class="lvl-2">PyTorch 入门：优化模型参数</a><a href="#section-35" class="lvl-2">PyTorch 入门：保存和加载模型</a><a href="#section-36" class="lvl-2">PyTorch 综合讲解：卷积神经网络(CNN) 与 训练分类器</a></div><button class="copy" type="button" hidden><svg class="ico i-copy" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg><span class="zh">复制本文链接</span><span class="en" lang="en">Copy link</span></button><span class="copy-status" role="status"></span></aside>
+ </div>
+</main><footer class="wrap foot">
+<span>© 2026 UrJohnnyPi</span>
+<a href="#top" aria-label="回到顶部" data-aria="Back to top"><svg class="ico i-up" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-6 6 6-6 6 6"/></svg></a></footer>
+</body></html>
