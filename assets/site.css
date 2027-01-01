@@ -216,9 +216,6 @@ summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:n
 .contact-pop small{font-weight:400;color:var(--link)}
 .home-section{margin-bottom:48px}.home-section:last-child{margin-bottom:0}
 .timeline li>div{padding-bottom:22px}
-.resume{display:inline-flex;gap:6px;align-items:center;margin-top:20px;font-size:15px}
-.resume>span:last-of-type{font:12px var(--mono);color:var(--muted)}
-.resume:hover{text-decoration:underline;text-underline-offset:4px}
 #repos .repo h3 .i-out{margin-left:auto}
 html[lang=en] .repo h3{font-size:18px}
 .foot{margin-top:55px}
@@ -312,7 +309,7 @@ html[lang=en] .repo h3{font-size:18px}
 @media(max-width:660px){
  .home-section{margin-bottom:37px}.timeline li>div{padding:0}
  #about{--bio-gap:24px;padding-top:34px}.bio p,.library-title p{font-size:15.5px}
- .foot{margin-top:40px}.resume{font-size:14px;margin-top:12px}
+ .foot{margin-top:40px}
  .bar nav{gap:20px}.bar .language{font-size:13px;gap:5px}
  .bar .theme{margin-left:0}.bar .sep{margin:0 2px}
  .bio h1,.library-title h1{font-size:31px;margin-bottom:12px}
