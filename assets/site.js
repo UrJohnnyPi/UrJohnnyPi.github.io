@@ -34,7 +34,7 @@ function renderCatalog(config){
   }catch{}
   issues.push(where+' 的链接无效，请粘贴完整网址');
  }
- function renderItems(parent,items,path,inside=false){
+ function renderItems(parent,items,path){
   if(!Array.isArray(items)){issues.push(path+' 的「内容」应使用方括号');return}
   let ul;
   const files=[];
@@ -47,7 +47,7 @@ function renderCatalog(config){
     const dir=el('details','subfolder');
     dir.dataset.name=name;dir.open=true;
     dir.append(el('summary','',name));
-    renderItems(dir,item.内容,path+' / '+name,true);
+    renderItems(dir,item.内容,path+' / '+name);
     if(dir.querySelector('[data-search]'))parent.append(dir);
     ul=null;
     return;
@@ -59,10 +59,8 @@ function renderCatalog(config){
    if(file)a.append(icon('file'));
    const label=el('span','',name);label.lang='zh-CN';
    a.append(label,icon('out'));row.append(a);
-   if(file){
-    if(inside){parent.append(row);ul=null}
-    else files.push(row);
-   }else{
+   if(file)files.push(row);
+   else{
     if(!ul){ul=el('ul');parent.append(ul)}
     ul.append(row);
    }
@@ -70,7 +68,7 @@ function renderCatalog(config){
   if(files.length){
    const more=el('details','attachments'),head=el('summary');
    head.append(icon('folder'));bilingual(head,'相关附件','Files');
-   head.append(el('span','',String(files.length)),icon('down'));
+   head.append(el('span','file-count',String(files.length)),icon('down'));
    more.append(head,...files);parent.append(more);
   }
  }
@@ -181,30 +179,21 @@ if(field&&groups.length){
   let total=0;
   for(const btn of filters)btn.setAttribute('aria-pressed',String(group===btn.dataset.filter));
   for(const [section,items]of rows){
-   let count=0,extra=0;
+   let count=0;
    for(const [row,text]of items){
     const absent=(group!=='all'&&group!==section.id)||!terms.every(x=>text.includes(x));
     row.hidden=absent;
-    if(!absent){count++;if(row.closest('.attachments'))extra++}
+    if(!absent)count++;
    }
-   for(const folder of all('.subfolder',section)){
-    folder.hidden=!q('[data-search]:not([hidden])',folder);
+   for(const folder of all('.subfolder,.attachments',section)){
+    const matches=all('[data-search]:not([hidden])',folder).length;
+    folder.hidden=matches===0;
+    if(folder.classList.contains('attachments'))q('.file-count',folder).textContent=matches;
     if(field.value.trim()&&!folder.hidden){
      if(!folder.dataset.prior)folder.dataset.prior=folder.open?'open':'shut';
      folder.open=true;
     }else if(folder.dataset.prior){
      folder.open=folder.dataset.prior==='open';delete folder.dataset.prior;
-    }
-   }
-   const more=q('.attachments',section);
-   if(more){
-    more.hidden=extra===0;
-    q('summary>span:last-of-type',more).textContent=extra;
-    if(field.value.trim()){
-     if(!more.dataset.prior)more.dataset.prior=more.open?'open':'shut';
-     more.open=extra>0;
-    }else if(more.dataset.prior){
-     more.open=more.dataset.prior==='open';delete more.dataset.prior;
     }
    }
    const chosen=group==='all'||group===section.id;
