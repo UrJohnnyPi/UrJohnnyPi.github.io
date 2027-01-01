@@ -61,26 +61,26 @@ window.BLOG_CONFIG = [
     文件夹: "https://my.feishu.cn/drive/folder/KWIufvieXl2Da1d4RJbccx60nId",
     内容: [
       { 子目录: "DINO-WM", 内容: [
-        { 标题: "DINO-WM 技术架构：用目标图规划机器人动作", 链接: "https://my.feishu.cn/docx/Rgobd6WCFoClEax2KsjcsdBXn1b", 关键词: "PushT MPC CEM" },
+        { 标题: "DINO-WM 技术架构", 链接: "https://my.feishu.cn/docx/Rgobd6WCFoClEax2KsjcsdBXn1b", 关键词: "PushT MPC CEM" },
       ] },
       { 子目录: "Dreamer", 内容: [
-        { 标题: "Dreamer 4 技术架构说明", 链接: "https://my.feishu.cn/docx/YMZHdSPZ1optgexHd2xcXkDjn5g", 关键词: "Minecraft VPT" },
+        { 标题: "Dreamer 4 技术架构", 链接: "https://my.feishu.cn/docx/YMZHdSPZ1optgexHd2xcXkDjn5g", 关键词: "Minecraft VPT" },
       ] },
       { 子目录: "JEPA", 内容: [
-        { 标题: "JEPA", 链接: "https://my.feishu.cn/docx/PgiId3qF1ogYgkxArf8cDb3KnCg", 关键词: "VLA-JEPA LeJEPA 表示预测" },
+        { 标题: "JEPA 技术架构", 链接: "https://my.feishu.cn/docx/PgiId3qF1ogYgkxArf8cDb3KnCg", 关键词: "VLA-JEPA LeJEPA 表示预测" },
       ] },
       { 子目录: "LingBot-World", 内容: [
-        { 标题: "LingBot-World 技术架构详解", 链接: "https://my.feishu.cn/docx/Vgg1dm5DYoNy9mx56h2cbi2WnEf", 关键词: "MoBA" },
+        { 标题: "LingBot-World 技术架构", 链接: "https://my.feishu.cn/docx/Vgg1dm5DYoNy9mx56h2cbi2WnEf", 关键词: "MoBA" },
       ] },
       { 子目录: "PhysBrain", 内容: [
-        { 标题: "PhysBrain 1.5：把“看懂、生成动作、预测未来”放进一个模型", 链接: "https://my.feishu.cn/docx/TVKldLUMaopyhxxs757cKcoInKg", 关键词: "VLA ActionPiece" },
+        { 标题: "PhysBrain 1.5 技术架构", 链接: "https://my.feishu.cn/docx/TVKldLUMaopyhxxs757cKcoInKg", 关键词: "VLA ActionPiece" },
       ] },
       { 子目录: "TD-MPC", 内容: [
-        { 标题: "TD-MPC2 技术架构详解：从世界模型、训练机制到机器人决策", 链接: "https://my.feishu.cn/docx/IyofdjgEGoZOqKxjxn8cWLLDn9b", 关键词: "规划" },
+        { 标题: "TD-MPC2 技术架构", 链接: "https://my.feishu.cn/docx/IyofdjgEGoZOqKxjxn8cWLLDn9b", 关键词: "规划" },
       ] },
       { 子目录: "π", 内容: [
-        { 标题: "π0.7 技术架构说明", 链接: "https://my.feishu.cn/docx/JDm1d4N0QonWwOxKI1McsQYpnhh", 关键词: "VLA Physical Intelligence" },
-        { 标题: "π1 技术架构详解：从动作原生预训练、多层推理到机器人自主决策", 链接: "https://my.feishu.cn/docx/IONIdboYAoFpGQx1upcceptln2c", 关键词: "VLA Physical Intelligence" },
+        { 标题: "π0.7 技术架构", 链接: "https://my.feishu.cn/docx/JDm1d4N0QonWwOxKI1McsQYpnhh", 关键词: "VLA Physical Intelligence" },
+        { 标题: "π1 技术架构", 链接: "https://my.feishu.cn/docx/IONIdboYAoFpGQx1upcceptln2c", 关键词: "VLA Physical Intelligence" },
         { 附件: "pi1.pdf", 链接: "https://my.feishu.cn/file/RFpIbSudBoN0qPxw45ecR4t0nkG" },
       ] },
       { 标题: "brainwave", 链接: "https://my.feishu.cn/docx/AytUdlLa4o3hpcxUEvzc0AORnCf", 关键词: "RUA WAM world model 世界模型 VLA 思考" },
@@ -92,11 +92,11 @@ window.BLOG_CONFIG = [
     分类: "RUA", 标识: "rua",
     文件夹: "https://my.feishu.cn/drive/folder/AK2bfMbEAlzR2wd6Xbuc2C51nOg",
     内容: [
-      { 标题: "HERON-WorldRUA：让机器人在动手之前，先理解自己所处的物理世界", 链接: "https://my.feishu.cn/docx/GG60dLdhQoOQ6DxVXl3cnGtznhf", 关键词: "Code-as-World 机器人" },
-      { 标题: "Fast-RUA", 链接: "https://my.feishu.cn/docx/TFm3dGW1uoNFHgxEw5gcc3ElnDe" },
-      { 标题: "Instant-RUA", 链接: "https://my.feishu.cn/docx/O1QydOqSSoh65Oxjzr9c0tlBnek" },
-      { 标题: "Unified-RUA", 链接: "https://my.feishu.cn/docx/Vog3d4u8KobCV4xwr1pcbKufnLe" },
-      { 标题: "PhysBrain 1.6", 链接: "https://my.feishu.cn/docx/SSTEdwob9oxgsCx3gIBcdONDn2f" },
+      { 标题: "HERON-WorldRUA 技术架构", 链接: "https://my.feishu.cn/docx/GG60dLdhQoOQ6DxVXl3cnGtznhf", 关键词: "Code-as-World 机器人" },
+      { 标题: "Fast-RUA 技术架构", 链接: "https://my.feishu.cn/docx/TFm3dGW1uoNFHgxEw5gcc3ElnDe" },
+      { 标题: "Instant-RUA 技术架构", 链接: "https://my.feishu.cn/docx/O1QydOqSSoh65Oxjzr9c0tlBnek" },
+      { 标题: "Unified-RUA 技术架构", 链接: "https://my.feishu.cn/docx/Vog3d4u8KobCV4xwr1pcbKufnLe" },
+      { 标题: "PhysBrain 1.6 技术架构", 链接: "https://my.feishu.cn/docx/SSTEdwob9oxgsCx3gIBcdONDn2f" },
     ],
   },
 
