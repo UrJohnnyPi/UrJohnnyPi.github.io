@@ -407,14 +407,34 @@ const counter=q('[data-views]');
 if(counter){
  const value=q('.view-value',counter);
  const siteTotal=counter.dataset.views==='site_pv';
+ const key=counter.dataset.cache;
  const canonical=q('link[rel="canonical"]').href;
  const published=location.origin==='https://urjohnnypi.github.io';
  let state=published?'loading':'preview';
+ function count(raw){
+  if(!['string','number'].includes(typeof raw)||!/^\d+$/.test(String(raw)))return null;
+  const n=Number(raw);
+  return Number.isSafeInteger(n)?n:null;
+ }
+ function cached(name){
+  try{return count(localStorage.getItem(name))}catch{return null}
+ }
+ function show(n){
+  if(n===null||n<(count(value.textContent)??0))return;
+  value.textContent=String(n);
+  counter.hidden=false;
+ }
+ function remember(name,n){
+  // Other tabs can finish first. A late reply must not roll back a cumulative total.
+  const latest=Math.max(n,cached(name)??0);
+  if(name===key)show(latest);
+  save(name,String(latest));
+ }
  function describe(){
   const scope=siteTotal?t('全站累计访问量','Total site visits'):t('本文浏览量','Article views');
   const detail=state==='preview'?t('本地预览不计数','Preview not counted'):
    state==='loading'?t('正在加载','Loading'):
-   state==='ready'?'Vercount':t('统计暂不可用','Count unavailable');
+   state==='ready'?'Vercount':t('上次成功获取的数值','Last known count');
   counter.title=scope+' · '+detail;
  }
  actions.push(describe);
@@ -431,16 +451,20 @@ if(counter){
    });
    if(!response.ok)throw new Error('Count unavailable');
    const result=await response.json();
-   const raw=result.data?.[counter.dataset.views];
-   if(result.status!=='success'||!['string','number'].includes(typeof raw)||
-      !/^\d+$/.test(String(raw))||!Number.isSafeInteger(Number(raw)))throw new Error('Invalid count');
+   const n=count(result.data?.[counter.dataset.views]);
+   if(result.status!=='success'||n===null)throw new Error('Invalid count');
    if(isNewUv)save('jp-visited','1');
-   value.textContent=String(Number(raw));
+   remember(key,n);
+   const total=count(result.data.site_pv);
+   if(!siteTotal&&total!==null)remember('jp:views:site',total);
    state='ready';
   }catch{state='unavailable'}
   finally{clearTimeout(timeout);describe()}
  }
  if(published){
+  show(cached(key));
+  addEventListener('storage',e=>{if(e.key===key)show(count(e.newValue))});
+  addEventListener('pageshow',e=>{if(e.persisted)show(cached(key))});
   if(document.prerendering)document.addEventListener('prerenderingchange',recordView,{once:true});
   else recordView();
  }

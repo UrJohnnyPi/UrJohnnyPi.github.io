@@ -344,10 +344,10 @@ html:not([lang=en]) .en,html[lang=en] .zh{display:none!important}
 .bar .sep{margin-inline:-5px -8px}
 .bar .theme{margin-left:-12px;margin-right:0}
 .bar .language svg{width:17px;height:17px}
-#about{display:block;padding:50px 0 54px}
+#about{--bio-gap:32px;display:block;padding:50px 0 var(--bio-gap)}
 .bio h1,.library-title h1{font:600 38px/1.24 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.025em;margin:0 0 15px;justify-content:flex-start}
 .bio{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:36px;align-items:center}
-.bio h1{grid-column:1/-1;margin-bottom:10px}
+.bio h1{grid-column:1/-1;margin-bottom:0}.bio{row-gap:var(--bio-gap)}
 .bio p{font-size:17.5px;line-height:1.9;text-wrap:pretty}
 .bio p strong{color:var(--ink);font-weight:600}
 .social{gap:24px;justify-content:flex-end;flex-wrap:nowrap;margin:0}
@@ -372,7 +372,7 @@ html[lang=en] .repo h3{font-size:18px}
 .foot{margin-top:55px}
 .foot>a{justify-content:center;flex:none;width:30px;height:32px}
 @media(max-width:900px){
- .bio{row-gap:17px;column-gap:16px}
+ #about{--bio-gap:35.5px}.bio{column-gap:16px}
  .bio h1{grid-column:1;grid-row:1;margin-bottom:0}
  .bio p{grid-column:1/-1;grid-row:2}
  .bio .social{grid-column:2;grid-row:1;gap:17px}
@@ -458,7 +458,7 @@ html[lang=en] .repo h3{font-size:18px}
 }
 @media(max-width:660px){
  .home-section{margin-bottom:37px}.timeline li>div{padding:0}
- #about{padding:34px 0 31px}.bio p,.library-title p{font-size:15.5px}
+ #about{--bio-gap:24px;padding-top:34px}.bio p,.library-title p{font-size:15.5px}
  .foot{margin-top:40px}.resume{font-size:14px;margin-top:12px}
  .bar nav{gap:20px}.bar .language{font-size:13px;gap:5px}
  .bar .theme{margin-left:0}.bar .sep{margin:0 2px}
