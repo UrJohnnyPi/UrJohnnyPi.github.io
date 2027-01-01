@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../../assets/site.css">
 <script defer src="../../assets/site.js"></script>
 </head>
-<body class="reader" id="top" data-title="LingBot-World architecture · Xiaolong Li">
+<body class="reader has-outline" id="top" data-title="LingBot-World 技术架构详解 · Xiaolong Li">
 <a class="skip" href="#main"><span class="zh">跳到正文</span><span class="en" lang="en">Skip to content</span></a>
 <header class="mast">
  <div class="wrap bar">
@@ -25,48 +25,51 @@
  </div>
  <div class="reading-progress"></div>
 </header>
+<aside class="toc-panel" aria-label="本篇目录" data-aria="Contents">
+ <button type="button" class="toc-btn" aria-controls="contents" aria-expanded="true" aria-label="收起目录" hidden>
+  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="toc-close" d="m9 3.5-6.5 6.5L9 16.5M17 3.5 10.5 10l6.5 6.5"/><path class="toc-open" d="M2.5 4.5h15M2.5 10h15M2.5 15.5H13"/></svg>
+ </button><div id="contents" role="navigation" aria-label="本篇目录" data-aria="Contents" lang="zh-CN"><div class="toc-row" style="--depth:0"><a href="#note-title" class="lvl-1">LingBot-World 技术架构详解</a></div><div class="toc-branch" id="branch-0"><div class="toc-row" style="--depth:2"><a href="#section-1" class="lvl-3">1. 先用一句话理解 LingBot-World</a></div><div class="toc-row" style="--depth:2"><a href="#section-2" class="lvl-3">2. 整体架构：数据究竟怎样跑通</a></div><div class="toc-branch" id="branch-2"><div class="toc-row" style="--depth:3"><a href="#section-3" class="lvl-4">第一条：用户输入</a></div><div class="toc-row" style="--depth:3"><a href="#section-4" class="lvl-4">第二条：Director 负责“想清楚发生什么”</a></div><div class="toc-row" style="--depth:3"><a href="#section-5" class="lvl-4">第三条：Pilot 负责“把事件变成视频”</a></div><div class="toc-row" style="--depth:3"><a href="#section-6" class="lvl-4">第四条：生成结果会重新进入历史</a></div></div><div class="toc-row" style="--depth:1"><a href="#section-7" class="lvl-2">3. 系统中的主要模块</a></div><div class="toc-branch" id="branch-7"><div class="toc-row" style="--depth:2"><a href="#section-8" class="lvl-3">3.1 初始状态与历史上下文</a></div><div class="toc-row" style="--depth:2"><a href="#section-9" class="lvl-3">3.2 相机位姿编码</a></div><div class="toc-row" style="--depth:2"><a href="#section-10" class="lvl-3">3.3 文本提示分成三种</a></div><div class="toc-branch" id="branch-10"><div class="toc-row" style="--depth:3"><a href="#section-11" class="lvl-4">背景提示</a></div><div class="toc-row" style="--depth:3"><a href="#section-12" class="lvl-4">全局提示</a></div><div class="toc-row" style="--depth:3"><a href="#section-13" class="lvl-4">分块提示</a></div></div><div class="toc-row" style="--depth:2"><a href="#section-14" class="lvl-3">3.4 Director：场景理解与事件规划</a></div><div class="toc-branch" id="branch-14"><div class="toc-row" style="--depth:3"><a href="#section-15" class="lvl-4">模式 A：直接语义交互</a></div><div class="toc-row" style="--depth:3"><a href="#section-16" class="lvl-4">模式 B：对象级交互</a></div><div class="toc-row" style="--depth:3"><a href="#section-17" class="lvl-4">世界干预</a></div></div><div class="toc-row" style="--depth:2"><a href="#section-18" class="lvl-3">3.5 Pilot：因果视频生成器</a></div></div><div class="toc-row" style="--depth:1"><a href="#section-19" class="lvl-2">4. MoBA 注意力：为什么既能保持画质，又能因果生成</a></div><div class="toc-branch" id="branch-19"><div class="toc-row" style="--depth:2"><a href="#section-20" class="lvl-3">4.1 因果分支</a></div><div class="toc-row" style="--depth:2"><a href="#section-21" class="lvl-3">4.2 双向分支</a></div></div><div class="toc-row" style="--depth:1"><a href="#section-22" class="lvl-2">5. 训练数据怎样准备</a></div><div class="toc-branch" id="branch-22"><div class="toc-row" style="--depth:2"><a href="#section-23" class="lvl-3">5.1 三类原始数据</a></div><div class="toc-branch" id="branch-23"><div class="toc-row" style="--depth:3"><a href="#section-24" class="lvl-4">第一视角视频</a></div><div class="toc-row" style="--depth:3"><a href="#section-25" class="lvl-4">游戏和 Unreal Engine 合成数据</a></div><div class="toc-row" style="--depth:3"><a href="#section-26" class="lvl-4">网页视频</a></div></div><div class="toc-row" style="--depth:2"><a href="#section-27" class="lvl-3">5.2 视频筛选</a></div><div class="toc-row" style="--depth:2"><a href="#section-28" class="lvl-3">5.3 多维度标注</a></div><div class="toc-branch" id="branch-28"><div class="toc-row" style="--depth:3"><a href="#section-29" class="lvl-4">全局描述</a></div><div class="toc-row" style="--depth:3"><a href="#section-30" class="lvl-4">分块描述</a></div><div class="toc-row" style="--depth:3"><a href="#section-31" class="lvl-4">多条事件轨迹</a></div></div></div><div class="toc-row" style="--depth:1"><a href="#section-32" class="lvl-2">6. 因果预训练：模型具体学什么</a></div><div class="toc-row" style="--depth:1"><a href="#section-33" class="lvl-2">7. 为什么还要做蒸馏</a></div><div class="toc-branch" id="branch-33"><div class="toc-row" style="--depth:2"><a href="#section-34" class="lvl-3">7.1 一致性蒸馏</a></div><div class="toc-row" style="--depth:2"><a href="#section-35" class="lvl-3">7.2 Distribution Matching Distillation</a></div></div><div class="toc-row" style="--depth:1"><a href="#section-36" class="lvl-2">8. 运行流程：从一张图生成持续世界</a></div><div class="toc-branch" id="branch-36"><div class="toc-row" style="--depth:2"><a href="#section-37" class="lvl-3">8.1 第一个视频块</a></div><div class="toc-row" style="--depth:2"><a href="#section-38" class="lvl-3">8.2 第二个视频块</a></div></div><div class="toc-row" style="--depth:1"><a href="#section-39" class="lvl-2">9. 部署阶段的完整数据链</a></div><div class="toc-row" style="--depth:1"><a href="#section-40" class="lvl-2">10. 实时系统为什么能跑得更快</a></div><div class="toc-branch" id="branch-40"><div class="toc-row" style="--depth:2"><a href="#section-41" class="lvl-3">10.1 少步生成</a></div><div class="toc-row" style="--depth:2"><a href="#section-42" class="lvl-3">10.2 多 GPU 并行</a></div><div class="toc-row" style="--depth:2"><a href="#section-43" class="lvl-3">10.3 异步 VAE 解码</a></div><div class="toc-row" style="--depth:2"><a href="#section-44" class="lvl-3">10.4 流式输出</a></div><div class="toc-row" style="--depth:2"><a href="#section-45" class="lvl-3">10.5 动态 KV Cache</a></div><div class="toc-row" style="--depth:2"><a href="#section-46" class="lvl-3">10.6 时空 Refiner</a></div></div><div class="toc-row" style="--depth:1"><a href="#section-47" class="lvl-2">11. 公开模型家族</a></div><div class="toc-row" style="--depth:1"><a href="#section-48" class="lvl-2">12. LingBot-World 2.0 的核心改进</a></div><div class="toc-row" style="--depth:1"><a href="#section-49" class="lvl-2">13. 它和传统游戏引擎有什么不同</a></div><div class="toc-row" style="--depth:1"><a href="#section-50" class="lvl-2">14. 容易混淆的四个概念</a></div><div class="toc-branch" id="branch-50"><div class="toc-row" style="--depth:2"><a href="#section-51" class="lvl-3">14.1 Director 不是视频生成器</a></div><div class="toc-row" style="--depth:2"><a href="#section-52" class="lvl-3">14.2 Pilot 不是传统游戏角色控制器</a></div><div class="toc-row" style="--depth:2"><a href="#section-53" class="lvl-3">14.3 文本事件不是直接改图</a></div><div class="toc-row" style="--depth:2"><a href="#section-54" class="lvl-3">14.4 “无限世界”不是数学上的永久正确</a></div></div><div class="toc-row" style="--depth:1"><a href="#section-55" class="lvl-2">15. 最终总结</a></div></div></div></aside>
 <main class="wrap" id="main">
  <div class="crumb"><a href="../../index.html"><svg class="ico i-back" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg>Blog</a><span>/</span><a href="../../index.html#world"><span class="zh">5_World model</span><span class="en" lang="en">5_World model</span></a></div>
- <div class="column">
- <article class="note-lingbot"><h1><span class="zh">LingBot-World 技术架构详解</span><span class="en" lang="en">LingBot-World architecture</span></h1>
- <div class="meta"><span><span class="zh">李晓龙</span><span class="en" lang="en">Xiaolong Li · Chinese original</span></span><a class="source-link" href="https://my.feishu.cn/docx/Vgg1dm5DYoNy9mx56h2cbi2WnEf" target="_blank" rel="noopener noreferrer"><span class="zh">飞书原文</span><span class="en" lang="en">Open in Feishu</span><svg class="ico i-out" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- <div class="prose source-text" lang="zh-CN"><blockquote>以下以截至 <strong>2026 年 12 月公开资料中的最新主线：LingBot-World 2.0，也称 LingBot-World-Infinity</strong> 为主。  <br>原始 LingBot-World 会在最后单独说明。</blockquote>
+ <article class="note-lingbot"><h1 lang="zh-CN" id="note-title">LingBot-World 技术架构详解</h1>
+ <div class="meta"><span><span class="zh">李晓龙</span><span class="en" lang="en">Xiaolong Li · Chinese original</span></span><div class="note-actions"><a class="source-link" href="https://my.feishu.cn/docx/Vgg1dm5DYoNy9mx56h2cbi2WnEf" target="_blank" rel="noopener noreferrer"><span class="zh">飞书原文</span><span class="en" lang="en">Open in Feishu</span><svg class="ico i-out" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><button class="copy" aria-label="复制本文链接" data-aria="Copy link" type="button" hidden><svg class="ico i-copy" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg></button><span class="copy-status" role="status"></span></div></div>
+ <div class="prose source-text" id="note-body" lang="zh-CN"><blockquote>以下以截至 <strong>2026 年 12 月公开资料中的最新主线：LingBot-World 2.0，也称 LingBot-World-Infinity</strong> 为主。  <br>原始 LingBot-World 会在最后单独说明。</blockquote>
 <p>论文：<a href="https://arxiv.org/abs/2607.07534" target="_blank" rel="noopener noreferrer">Infinite Worlds with Versatile Interactions</a>  </p>
 <p>代码：<a href="https://github.com/Robbyant/lingbot-world-v2" target="_blank" rel="noopener noreferrer">Robbyant/lingbot-world-v2</a></p>
 <hr>
-<h3 class="level-3" id="section-1">1. 先用一句话理解 LingBot-World</h3>
+<h3 class="level-3" data-source-level="2" id="section-1">1. 先用一句话理解 LingBot-World</h3><div class="section-body" id="body-1">
 <p>LingBot-World 是一个<strong>可交互的视频世界模型</strong>：</p>
 <div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="历史视频+当前相机控制+文本事件→下一段视频"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7667em; vertical-align: -0.0833em;"></span><span class="mord text"><span class="mord cjk_fallback">历史视频</span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.7667em; vertical-align: -0.0833em;"></span><span class="mord text"><span class="mord cjk_fallback">当前相机控制</span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">文本事件</span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">下一段视频</span></span></span></span></span></div>
 <p>它不是传统游戏引擎，也不是直接输出机器人关节动作的控制策略。它的核心工作是：</p>
 <ol><li value="1">记住之前生成的世界；</li><li value="2">理解用户当前输入；</li><li value="3">预测接下来世界应该怎样变化；</li><li value="4">生成下一段连续视频；</li><li value="5">把新视频重新放回历史上下文，继续生成。</li></ol>
 <hr>
-<h3 class="level-3" id="section-2">2. 整体架构：数据究竟怎样跑通</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-2">2. 整体架构：数据究竟怎样跑通</h3><div class="section-body" id="body-2">
 <figure class="fig" style="max-width:1200px"><a class="open-figure" href="fig-1.png" title="放大查看"><img src="fig-1.png" width="1200" height="880" alt="2. 整体架构：数据究竟怎样跑通 · 图 1" loading="lazy"></a></figure>
 <p>这张图只需要先记住四条主线：</p>
-<h4 class="level-4" id="section-3">第一条：用户输入</h4>
+<h4 class="level-4" data-source-level="3" id="section-3">第一条：用户输入</h4><div class="section-body" id="body-3">
 <p>用户可以输入两类控制：</p>
 <ul><li><strong>相机控制</strong></li></ul>
 <p>例如向前移动、转向、抬头、俯视。</p>
 <ul><li><strong>文本事件</strong></li></ul>
 <p>例如“召唤暴雨”“前方出现城堡”“让鹰俯冲”。</p>
 <p>在论文中，它们被统一称为控制信号或 action，但这里的 action 主要是<strong>相机位姿和文本事件</strong>，不是机器人关节动作。</p>
-<h4 class="level-4" id="section-4">第二条：Director 负责“想清楚发生什么”</h4>
+</div><h4 class="level-4" data-source-level="3" id="section-4">第二条：Director 负责“想清楚发生什么”</h4><div class="section-body" id="body-4">
 <p>Director 是一个视觉语言模型，读取当前画面和用户输入，推断：</p>
 <ul><li>当前场景是什么；</li><li>哪些对象可以互动；</li><li>用户的操作会造成什么后果；</li><li>下一段应该出现什么事件。</li></ul>
 <p>Director 输出的是<strong>语义事件提议</strong>，例如：</p>
 <blockquote>“鹰向左转弯，前方云层变暗，远处开始下雨。”</blockquote>
 <p>Director 本身不负责逐帧画视频。</p>
-<h4 class="level-4" id="section-5">第三条：Pilot 负责“把事件变成视频”</h4>
+</div><h4 class="level-4" data-source-level="3" id="section-5">第三条：Pilot 负责“把事件变成视频”</h4><div class="section-body" id="body-5">
 <p>Pilot 是论文中对底层视频生成器的称呼。它本质上是一个<strong>因果视频生成 DiT</strong>：</p>
 <div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="历史视频+相机位姿+文本提示→下一段视频潜变量"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.7667em; vertical-align: -0.0833em;"></span><span class="mord text"><span class="mord cjk_fallback">历史视频</span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.7667em; vertical-align: -0.0833em;"></span><span class="mord text"><span class="mord cjk_fallback">相机位姿</span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">文本提示</span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">下一段视频潜变量</span></span></span></span></span></div>
 <p>它负责让画面中的人物、物体、光照、运动和环境变化连续起来。</p>
-<h4 class="level-4" id="section-6">第四条：生成结果会重新进入历史</h4>
+</div><h4 class="level-4" data-source-level="3" id="section-6">第四条：生成结果会重新进入历史</h4><div class="section-body" id="body-6">
 <p>视频生成不是一次性完成的。新生成的视频块会：</p>
 <ol><li value="1">经过 VAE 解码；</li><li value="2">经过空间和时间增强；</li><li value="3">流式显示给用户；</li><li value="4">写入历史上下文和 KV Cache；</li><li value="5">作为下一轮生成的条件。</li></ol>
 <p>因此它可以持续运行很长时间。</p>
 <hr>
-<h2 class="level-2" id="section-7">3. 系统中的主要模块</h2>
-<h3 class="level-3" id="section-8">3.1 初始状态与历史上下文</h3>
+</div></div><h2 class="level-2" data-source-level="1" id="section-7">3. 系统中的主要模块</h2><div class="section-body" id="body-7">
+<h3 class="level-3" data-source-level="2" id="section-8">3.1 初始状态与历史上下文</h3><div class="section-body" id="body-8">
 <p>系统开始时需要：</p>
 <ul><li>一张初始图像；</li><li>一个背景描述；</li><li>可选的初始相机位姿；</li><li>后续用户控制信号。</li></ul>
 <p>例如：</p>
@@ -77,7 +80,7 @@
 <p>其中每个 <span class="katex" role="math" aria-label="xt"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.5806em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span></span></span></span> 都是已经生成的视觉状态。</p>
 <p>历史上下文并不一定永久保留全部原始帧。系统通过动态 KV Cache 选择更有用的历史信息，减少无关内容干扰。</p>
 <hr>
-<h3 class="level-3" id="section-9">3.2 相机位姿编码</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-9">3.2 相机位姿编码</h3><div class="section-body" id="body-9">
 <p>LingBot-World 支持相机控制。相机输入包含：</p>
 <ul><li>相机内参；</li><li>相机外参；</li><li>当前相机位置和朝向；</li><li>下一段视频对应的相机运动。</li></ul>
 <p>论文中使用 <strong>Plücker embedding</strong> 表示相机控制。</p>
@@ -86,40 +89,40 @@
 <p>这些信息会被注入 DiT 的条件层，使模型知道：</p>
 <ul><li>画面应该向前推进；</li><li>视角应该向左转；</li><li>相机应该抬高；</li><li>物体在新视角下应该如何出现。</li></ul>
 <hr>
-<h3 class="level-3" id="section-10">3.3 文本提示分成三种</h3>
-<h4 class="level-4" id="section-11">背景提示</h4>
+</div><h3 class="level-3" data-source-level="2" id="section-10">3.3 文本提示分成三种</h3><div class="section-body" id="body-10">
+<h4 class="level-4" data-source-level="3" id="section-11">背景提示</h4><div class="section-body" id="body-11">
 <p>描述整个世界的长期背景。</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>一片黄昏时分的云海，远处有雪山</code></pre></div>
-<h4 class="level-4" id="section-12">全局提示</h4>
+</div><h4 class="level-4" data-source-level="3" id="section-12">全局提示</h4><div class="section-body" id="body-12">
 <p>描述整段视频或整个场景的大致主题。</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>一只鹰在云海中飞行，天气逐渐发生变化</code></pre></div>
-<h4 class="level-4" id="section-13">分块提示</h4>
+</div><h4 class="level-4" data-source-level="3" id="section-13">分块提示</h4><div class="section-body" id="body-13">
 <p>只描述当前视频块要发生的局部事件。</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>鹰向左侧大幅转弯</code></pre></div>
 <p>或者：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>远处云层逐渐变黑，开始形成暴雨</code></pre></div>
 <p>分块提示很重要，因为用户的控制会随时间变化。只使用一条全局文本，会导致模型难以处理实时事件切换。</p>
 <hr>
-<h3 class="level-3" id="section-14">3.4 Director：场景理解与事件规划</h3>
+</div></div><h3 class="level-3" data-source-level="2" id="section-14">3.4 Director：场景理解与事件规划</h3><div class="section-body" id="body-14">
 <p>Director VLM 的输入主要包括：</p>
 <ul><li>当前视频帧；</li><li>历史状态；</li><li>用户按键或文本；</li><li>可选的对象跟踪结果。</li></ul>
 <p>它输出事件提议，而不是像传统游戏 AI 那样输出完整的物理状态。</p>
-<h4 class="level-4" id="section-15">模式 A：直接语义交互</h4>
+<h4 class="level-4" data-source-level="3" id="section-15">模式 A：直接语义交互</h4><div class="section-body" id="body-15">
 <p>用户直接操作当前角色或场景。</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>用户：按下攻击键
 Director：角色挥剑，前方敌人后退</code></pre></div>
 <p>该模式不要求用户手动提供对象掩码。</p>
-<h4 class="level-4" id="section-16">模式 B：对象级交互</h4>
+</div><h4 class="level-4" data-source-level="3" id="section-16">模式 B：对象级交互</h4><div class="section-body" id="body-16">
 <p>当用户希望精确控制某个物体时：</p>
 <ol><li value="1">Director 找到可交互对象；</li><li value="2">SAM 等分割模型锁定对象；</li><li value="3">跟踪器在后续视频块中持续跟踪它；</li><li value="4">用户选择对象并发出操作；</li><li value="5">Director 推断对象状态变化；</li><li value="6">Pilot 生成对应的视觉结果。</li></ol>
 <p>例如：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>选中门把手 → 用户拖动 → Director 判断门被推开 → Pilot 生成开门过程</code></pre></div>
-<h4 class="level-4" id="section-17">世界干预</h4>
+</div><h4 class="level-4" data-source-level="3" id="section-17">世界干预</h4><div class="section-body" id="body-17">
 <p>用户也可以直接改变世界：</p>
 <ul><li>全局变化：白天变成夜晚、下雪、下雨、节日活动；</li><li>局部注入：出现一群鸟、出现新的生物、增加一辆车。</li></ul>
 <p>Director 的作用是把这些指令变成和当前场景相容的事件。</p>
 <hr>
-<h3 class="level-3" id="section-18">3.5 Pilot：因果视频生成器</h3>
+</div></div><h3 class="level-3" data-source-level="2" id="section-18">3.5 Pilot：因果视频生成器</h3><div class="section-body" id="body-18">
 <p>Pilot 是 LingBot-World 的核心生成模型，主要由以下部分构成：</p>
 <ul><li>视频 VAE；</li><li>Latent DiT；</li><li>文本编码器；</li><li>相机控制编码；</li><li>MoBA 注意力掩码；</li><li>条件 Flow Matching 生成过程。</li></ul>
 <p>它的核心条件关系是：</p>
@@ -129,50 +132,50 @@ Director：角色挥剑，前方敌人后退</code></pre></div>
 <p>其中：</p>
 <ul><li><span class="katex" role="math" aria-label="x&lt;t"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6079em; vertical-align: -0.1774em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mrel mtight">&lt;</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.1774em;"><span></span></span></span></span></span></span></span></span></span>：过去的视频；</li><li><span class="katex" role="math" aria-label="a≤t"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.6757em; vertical-align: -0.2452em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2952em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mrel mtight">≤</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.2452em;"><span></span></span></span></span></span></span></span></span></span>：截至当前时刻的控制信号；</li><li><span class="katex" role="math" aria-label="xt"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.5806em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.2806em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span></span></span></span>：当前要生成的视频状态。</li></ul>
 <hr>
-<h2 class="level-2" id="section-19">4. MoBA 注意力：为什么既能保持画质，又能因果生成</h2>
+</div></div><h2 class="level-2" data-source-level="1" id="section-19">4. MoBA 注意力：为什么既能保持画质，又能因果生成</h2><div class="section-body" id="body-19">
 <p>纯粹的自回归训练容易出现一个问题：</p>
 <blockquote>历史越长，模型越依赖过去的画面，反而不认真预测未来。</blockquote>
 <p>LingBot-World 使用了 <strong>Mixture of Bidirectional and Autoregressive Attention，MoBA</strong>。</p>
 <p>可以把它理解成两个部分：</p>
 <figure class="fig" style="max-width:1200px"><a class="open-figure" href="fig-2.png" title="放大查看"><img src="fig-2.png" width="1200" height="850" alt="4. MoBA 注意力：为什么既能保持画质，又能因果生成 · 图 2" loading="lazy"></a></figure>
-<h3 class="level-3" id="section-20">4.1 因果分支</h3>
+<h3 class="level-3" data-source-level="2" id="section-20">4.1 因果分支</h3><div class="section-body" id="body-20">
 <p>因果分支遵守时间顺序：</p>
 <ul><li>当前帧可以看历史帧；</li><li>当前帧可以看当前和过去的提示；</li><li>当前帧不能看未来视频；</li><li>当前帧不能看未来事件提示。</li></ul>
 <p>这样可以防止训练时出现未来信息泄漏。</p>
-<h3 class="level-3" id="section-21">4.2 双向分支</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-21">4.2 双向分支</h3><div class="section-body" id="body-21">
 <p>双向分支允许当前生成块内部互相注意。</p>
 <p>它的作用是：</p>
 <ul><li>让同一个视频块里的物体运动更一致；</li><li>让光照、纹理和几何关系更稳定；</li><li>缓解纯 Teacher Forcing 带来的过拟合；</li><li>提高从训练到长序列生成的稳定性。</li></ul>
 <p>双向分支不是让模型在部署时偷看未来真实帧，而是对当前生成块内部进行更充分的建模。</p>
 <hr>
-<h2 class="level-2" id="section-22">5. 训练数据怎样准备</h2>
+</div></div><h2 class="level-2" data-source-level="1" id="section-22">5. 训练数据怎样准备</h2><div class="section-body" id="body-22">
 <p>LingBot-World 的数据引擎分为三层：</p>
 <figure class="fig" style="max-width:1200px"><a class="open-figure" href="fig-3.png" title="放大查看"><img src="fig-3.png" width="1200" height="760" alt="5. 训练数据怎样准备 · 图 3" loading="lazy"></a></figure>
-<h3 class="level-3" id="section-23">5.1 三类原始数据</h3>
-<h4 class="level-4" id="section-24">第一视角视频</h4>
+<h3 class="level-3" data-source-level="2" id="section-23">5.1 三类原始数据</h3><div class="section-body" id="body-23">
+<h4 class="level-4" data-source-level="3" id="section-24">第一视角视频</h4><div class="section-body" id="body-24">
 <p>用于学习：</p>
 <ul><li>相机运动；</li><li>人与物体的交互；</li><li>手部和物体的相对运动；</li><li>真实环境的视觉变化。</li></ul>
-<h4 class="level-4" id="section-25">游戏和 Unreal Engine 合成数据</h4>
+</div><h4 class="level-4" data-source-level="3" id="section-25">游戏和 Unreal Engine 合成数据</h4><div class="section-body" id="body-25">
 <p>用于提供更准确的控制信号，例如：</p>
 <ul><li>跳跃；</li><li>攻击；</li><li>驾驶；</li><li>飞行；</li><li>相机运动；</li><li>角色与环境交互。</li></ul>
 <p>合成数据的优点是动作和画面天然对齐。</p>
-<h4 class="level-4" id="section-26">网页视频</h4>
+</div><h4 class="level-4" data-source-level="3" id="section-26">网页视频</h4><div class="section-body" id="body-26">
 <p>用于增加开放世界的视觉多样性，包括：</p>
 <ul><li>不同地点；</li><li>不同风格；</li><li>不同天气；</li><li>不同角色和物体；</li><li>长尾事件。</li></ul>
 <hr>
-<h3 class="level-3" id="section-27">5.2 视频筛选</h3>
+</div></div><h3 class="level-3" data-source-level="2" id="section-27">5.2 视频筛选</h3><div class="section-body" id="body-27">
 <p>首先进行技术筛选：</p>
 <ul><li>视频能否正常解码；</li><li>是否存在严重损坏；</li><li>分辨率是否足够；</li><li>是否有大量文字遮挡；</li><li>是否有异常剪辑；</li><li>运动是否有效；</li><li>编码是否稳定。</li></ul>
 <p>然后使用 VLM 进行语义分析：</p>
 <ul><li>视频是第一视角还是第三视角；</li><li>主体是谁；</li><li>主体做了什么；</li><li>是否存在明显交互；</li><li>场景是否适合训练；</li><li>是否存在剪辑跳变或歧义。</li></ul>
 <hr>
-<h3 class="level-3" id="section-28">5.3 多维度标注</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-28">5.3 多维度标注</h3><div class="section-body" id="body-28">
 <p>每个视频不只生成一条总 caption，而是同时生成：</p>
-<h4 class="level-4" id="section-29">全局描述</h4>
+<h4 class="level-4" data-source-level="3" id="section-29">全局描述</h4><div class="section-body" id="body-29">
 <p>说明整段视频的大背景和总体事件。</p>
-<h4 class="level-4" id="section-30">分块描述</h4>
+</div><h4 class="level-4" data-source-level="3" id="section-30">分块描述</h4><div class="section-body" id="body-30">
 <p>说明每个时间块发生了什么。</p>
-<h4 class="level-4" id="section-31">多条事件轨迹</h4>
+</div><h4 class="level-4" data-source-level="3" id="section-31">多条事件轨迹</h4><div class="section-body" id="body-31">
 <p>分别描述：</p>
 <ul><li>主体是否出现；</li><li>主体运动状态；</li><li>物体交互状态；</li><li>环境动态；</li><li>静态场景状态。</li></ul>
 <p>这样模型才能学习：</p>
@@ -182,7 +185,7 @@ Director：角色挥剑，前方敌人后退</code></pre></div>
 <p>而不是只看到一句模糊的：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>一只鹰在云海中飞行。</code></pre></div>
 <hr>
-<h2 class="level-2" id="section-32">6. 因果预训练：模型具体学什么</h2>
+</div></div></div><h2 class="level-2" data-source-level="1" id="section-32">6. 因果预训练：模型具体学什么</h2><div class="section-body" id="body-32">
 <p>训练时，目标视频先被 VAE 编码到潜空间。对目标潜变量加入噪声：</p>
 <div class="display-math" tabindex="0"><span class="katex" role="math" aria-label="xiτ=(1−τ)xi+τϵ"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height: 0.9614em; vertical-align: -0.247em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.7144em;"><span style="top: -2.453em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top: -3.113em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right: 0.1132em;">τ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.247em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord mathnormal" style="margin-right: 0.1132em;">τ</span><span class="mclose">)</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3117em;"><span style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span></span><span class="base"><span class="strut" style="height: 0.4306em;"></span><span class="mord mathnormal" style="margin-right: 0.1132em;">τ</span><span class="mord mathnormal">ϵ</span></span></span></span></div>
 <p>其中：</p>
@@ -194,14 +197,14 @@ Director：角色挥剑，前方敌人后退</code></pre></div>
 <p>训练过程中，它学到的是：</p>
 <ul><li>画面如何延续；</li><li>相机移动后场景如何变化；</li><li>角色动作如何展开；</li><li>文本事件怎样影响画面；</li><li>当前块与历史块怎样保持一致。</li></ul>
 <hr>
-<h2 class="level-2" id="section-33">7. 为什么还要做蒸馏</h2>
+</div><h2 class="level-2" data-source-level="1" id="section-33">7. 为什么还要做蒸馏</h2><div class="section-body" id="body-33">
 <p>高质量扩散视频模型通常需要多次去噪，交互时延会很高。</p>
 <p>LingBot-World 采用两个阶段的蒸馏。</p>
-<h3 class="level-3" id="section-34">7.1 一致性蒸馏</h3>
+<h3 class="level-3" data-source-level="2" id="section-34">7.1 一致性蒸馏</h3><div class="section-body" id="body-34">
 <p>教师模型需要很多步才能生成结果。学生模型学习：</p>
 <blockquote>同一条教师生成轨迹上的不同噪声状态，应该得到一致的最终结果。</blockquote>
 <p>这样可以把多步生成压缩成少量步骤。</p>
-<h3 class="level-3" id="section-35">7.2 Distribution Matching Distillation</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-35">7.2 Distribution Matching Distillation</h3><div class="section-body" id="body-35">
 <p>少步模型可能出现：</p>
 <ul><li>画面变糊；</li><li>运动不自然；</li><li>长时间运行后逐渐漂移；</li><li>物体形状越来越不稳定。</li></ul>
 <p>因此，DMD 不只在真实数据上训练，还让学生模型进行长时间自回放：</p>
@@ -212,11 +215,11 @@ Director：角色挥剑，前方敌人后退</code></pre></div>
 → 修正学生模型</code></pre></div>
 <p>它针对的是部署时真正遇到的状态，而不是只针对教师强制输入。</p>
 <hr>
-<h2 class="level-2" id="section-36">8. 运行流程：从一张图生成持续世界</h2>
+</div></div><h2 class="level-2" data-source-level="1" id="section-36">8. 运行流程：从一张图生成持续世界</h2><div class="section-body" id="body-36">
 <p>下面用一个完整例子跑通数据。</p>
 <blockquote>初始画面是一只鹰在云海上飞行。用户希望它飞向远处城堡，然后召唤暴雨。</blockquote>
 <figure class="fig" style="max-width:1200px"><a class="open-figure" href="fig-4.png" title="放大查看"><img src="fig-4.png" width="1200" height="900" alt="8. 运行流程：从一张图生成持续世界 · 图 4" loading="lazy"></a></figure>
-<h3 class="level-3" id="section-37">8.1 第一个视频块</h3>
+<h3 class="level-3" data-source-level="2" id="section-37">8.1 第一个视频块</h3><div class="section-body" id="body-37">
 <p>输入：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>历史：初始鹰和云海画面
 相机：向前移动
@@ -234,7 +237,7 @@ Director：角色挥剑，前方敌人后退</code></pre></div>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>鹰向前飞行
 城堡逐渐靠近
 云海产生连续视差</code></pre></div>
-<h3 class="level-3" id="section-38">8.2 第二个视频块</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-38">8.2 第二个视频块</h3><div class="section-body" id="body-38">
 <p>用户输入：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>召唤暴雨</code></pre></div>
 <p>Director 不会直接修改某几个像素，而是形成一个语义事件：</p>
@@ -249,51 +252,51 @@ Director：角色挥剑，前方敌人后退</code></pre></div>
 <p>生成下一块视频。</p>
 <p>因此，暴雨不是突然贴到画面上的特效，而是被建模成一个连续的场景变化。</p>
 <hr>
-<h2 class="level-2" id="section-39">9. 部署阶段的完整数据链</h2>
+</div></div><h2 class="level-2" data-source-level="1" id="section-39">9. 部署阶段的完整数据链</h2><div class="section-body" id="body-39">
 <p>实际运行时，各组件的顺序是：</p>
 <div class="sheet cols-4" tabindex="0" role="region" aria-label="表 1" style="--mw:725px"><table><colgroup><col style="width:25.0000%"><col style="width:25.0000%"><col style="width:25.0000%"><col style="width:25.0000%"></colgroup><thead><tr><th scope="col" class="left">阶段</th><th scope="col" class="left">输入</th><th scope="col" class="left">处理</th><th scope="col" class="left">输出</th></tr></thead><tbody><tr><td class="left">1. 状态读取</td><td class="left">当前帧、历史帧、KV Cache</td><td class="left">组织上下文</td><td class="left">当前世界状态</td></tr><tr><td class="left">2. 交互理解</td><td class="left">键盘、鼠标、文本</td><td class="left">Director VLM 推理</td><td class="left">事件提议</td></tr><tr><td class="left">3. 控制编码</td><td class="left">相机位姿、文本事件</td><td class="left">Plücker 编码、文本编码</td><td class="left">条件特征</td></tr><tr><td class="left">4. 世界生成</td><td class="left">历史视频、条件特征</td><td class="left">Causal DiT 生成潜变量</td><td class="left">下一视频块潜变量</td></tr><tr><td class="left">5. 图像解码</td><td class="left">视频潜变量</td><td class="left">VAE 解码</td><td class="left">初始视频帧</td></tr><tr><td class="left">6. 画质增强</td><td class="left">初始视频帧</td><td class="left">空间增强、时间插帧</td><td class="left">更清晰、更流畅的视频</td></tr><tr><td class="left">7. 流式传输</td><td class="left">增强后帧</td><td class="left">异步传输</td><td class="left">用户看到画面</td></tr><tr><td class="left">8. 状态回写</td><td class="left">新视频块</td><td class="left">更新历史与 KV Cache</td><td class="left">下一轮输入</td></tr></tbody></table></div>
 <hr>
-<h2 class="level-2" id="section-40">10. 实时系统为什么能跑得更快</h2>
+</div><h2 class="level-2" data-source-level="1" id="section-40">10. 实时系统为什么能跑得更快</h2><div class="section-body" id="body-40">
 <p>LingBot-World-Infinity 的部署优化主要包括：</p>
-<h3 class="level-3" id="section-41">10.1 少步生成</h3>
+<h3 class="level-3" data-source-level="2" id="section-41">10.1 少步生成</h3><div class="section-body" id="body-41">
 <p>通过一致性蒸馏和 DMD，减少每个视频块所需的去噪步骤。</p>
-<h3 class="level-3" id="section-42">10.2 多 GPU 并行</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-42">10.2 多 GPU 并行</h3><div class="section-body" id="body-42">
 <p>公开代码基于 Wan2.2，支持：</p>
 <ul><li>DiT 分布式；</li><li>文本编码器分布式；</li><li>Ulysses 并行；</li><li>FSDP；</li><li>多 GPU 推理。</li></ul>
-<h3 class="level-3" id="section-43">10.3 异步 VAE 解码</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-43">10.3 异步 VAE 解码</h3><div class="section-body" id="body-43">
 <p>潜变量生成和图像解码并行执行：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>GPU A：继续生成下一块潜变量
 GPU B：解码上一块潜变量
 GPU C：进行空间和时间增强</code></pre></div>
 <p>这样不会因为等待视频解码而阻塞主生成器。</p>
-<h3 class="level-3" id="section-44">10.4 流式输出</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-44">10.4 流式输出</h3><div class="section-body" id="body-44">
 <p>系统不等整个视频块全部完成，而是：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>生成一部分
 → 解码一部分
 → 先发送一部分</code></pre></div>
 <p>因此可以减少用户看到第一帧的等待时间。</p>
-<h3 class="level-3" id="section-45">10.5 动态 KV Cache</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-45">10.5 动态 KV Cache</h3><div class="section-body" id="body-45">
 <p>缓存不是固定不变的。系统会根据当前控制信号选择更重要的历史：</p>
 <ul><li>保留与当前对象相关的内容；</li><li>保留最近的运动状态；</li><li>删除无关或过时的上下文。</li></ul>
 <p>这同时降低计算量并减少旧内容干扰。</p>
-<h3 class="level-3" id="section-46">10.6 时空 Refiner</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-46">10.6 时空 Refiner</h3><div class="section-body" id="body-46">
 <p>VAE 解码后还有一个轻量增强模块：</p>
 <ol><li value="1">空间增强：提高分辨率、恢复细节；</li><li value="2">时间增强：补充中间帧，让运动更平滑。</li></ol>
 <p>论文将这部分部署为 TensorRT 引擎，并采用多 GPU 并行。</p>
 <hr>
-<h2 class="level-2" id="section-47">11. 公开模型家族</h2>
+</div></div><h2 class="level-2" data-source-level="1" id="section-47">11. 公开模型家族</h2><div class="section-body" id="body-47">
 <div class="sheet cols-3" tabindex="0" role="region" aria-label="表 2" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">模型</th><th scope="col" class="right">规模</th><th scope="col" class="left">主要用途</th></tr></thead><tbody><tr><td class="left">LingBot-World-V2-14B-Causal-Pretrain</td><td class="right">14B</td><td class="left">高质量因果教师模型</td></tr><tr><td class="left">LingBot-World-V2-14B-Causal-Fast</td><td class="right">14B</td><td class="left">少步实时生成</td></tr><tr><td class="left">LingBot-World-V2-14B-Bid</td><td class="right">14B</td><td class="left">双向版本，适合研究和对比</td></tr><tr><td class="left">LingBot-World-V2-1.3B-Causal-Fast</td><td class="right">1.3B</td><td class="left">更轻量的实时推理</td></tr></tbody></table></div>
 <p>仓库工程中还包括：</p>
 <ul><li>文本编码器；</li><li>视频 VAE；</li><li>Latent DiT；</li><li>分布式推理；</li><li>KV Cache；</li><li>VAE 解码；</li><li>时空 Refiner；</li><li>流式传输。</li></ul>
 <hr>
-<h2 class="level-2" id="section-48">12. LingBot-World 2.0 的核心改进</h2>
+</div><h2 class="level-2" data-source-level="1" id="section-48">12. LingBot-World 2.0 的核心改进</h2><div class="section-body" id="body-48">
 <div class="sheet cols-3" tabindex="0" role="region" aria-label="表 3" style="--mw:640px"><table><colgroup><col style="width:33.3333%"><col style="width:33.3333%"><col style="width:33.3333%"></colgroup><thead><tr><th scope="col" class="left">方向</th><th scope="col" class="left">原始 LingBot-World</th><th scope="col" class="left">LingBot-World 2.0 / Infinity</th></tr></thead><tbody><tr><td class="left">生成时长</td><td class="left">分钟级</td><td class="left">目标是无界持续生成</td></tr><tr><td class="left">生成方式</td><td class="left">视频生成模型</td><td class="left">原生因果视频生成</td></tr><tr><td class="left">实时版本</td><td class="left">Fast 模型</td><td class="left">Causal Fast 蒸馏模型</td></tr><tr><td class="left">交互方式</td><td class="left">相机、动作或文本控制</td><td class="left">相机、文本、角色动作、环境事件、对象交互</td></tr><tr><td class="left">交互代理</td><td class="left">基础控制</td><td class="left">Director-Pilot 协同框架</td></tr><tr><td class="left">长时稳定</td><td class="left">有限时长测试</td><td class="left">论文展示超过 1 小时连续生成</td></tr><tr><td class="left">公开模型</td><td class="left">Base Cam、Base Act、Fast</td><td class="left">14B 与 1.3B 多种因果模型</td></tr><tr><td class="left">实时目标</td><td class="left">16 FPS、低延迟</td><td class="left">论文报告 720p、60 FPS 级实时体验</td></tr></tbody></table></div>
 <p>原始 LingBot-World 的主要版本包括：</p>
 <ul><li>Base Cam：相机位姿控制；</li><li>Base Act：动作控制；</li><li>Fast：加速推理版本。</li></ul>
 <p>2.0 的重点从“生成一段可控视频”进一步转向：</p>
 <blockquote>让世界持续运行，并且在长时间交互中保持一致。</blockquote>
 <hr>
-<h2 class="level-2" id="section-49">13. 它和传统游戏引擎有什么不同</h2>
+</div><h2 class="level-2" data-source-level="1" id="section-49">13. 它和传统游戏引擎有什么不同</h2><div class="section-body" id="body-49">
 <p>LingBot-World 不等于 Unity 或 Unreal Engine。</p>
 <p>传统游戏引擎通常有：</p>
 <ul><li>显式 3D 场景；</li><li>碰撞体；</li><li>物理引擎；</li><li>角色骨骼；</li><li>可查询的世界状态；</li><li>确定性的规则系统。</li></ul>
@@ -303,21 +306,21 @@ GPU C：进行空间和时间增强</code></pre></div>
 <blockquote>一个根据历史画面和控制输入，持续生成未来视觉世界的模型。</blockquote>
 <p>它并不天然提供一个可以精确查询的 3D 物理状态。生成结果在视觉上合理，不代表背后一定存在完整的、可验证的物理世界数据库。</p>
 <hr>
-<h2 class="level-2" id="section-50">14. 容易混淆的四个概念</h2>
-<h3 class="level-3" id="section-51">14.1 Director 不是视频生成器</h3>
+</div><h2 class="level-2" data-source-level="1" id="section-50">14. 容易混淆的四个概念</h2><div class="section-body" id="body-50">
+<h3 class="level-3" data-source-level="2" id="section-51">14.1 Director 不是视频生成器</h3><div class="section-body" id="body-51">
 <p>Director 负责：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>看懂场景 → 理解用户意图 → 提出事件</code></pre></div>
-<h3 class="level-3" id="section-52">14.2 Pilot 不是传统游戏角色控制器</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-52">14.2 Pilot 不是传统游戏角色控制器</h3><div class="section-body" id="body-52">
 <p>Pilot 负责：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>历史视频 + 条件 → 生成下一段视频</code></pre></div>
 <p>它不是输出机器人关节角度的控制策略。</p>
-<h3 class="level-3" id="section-53">14.3 文本事件不是直接改图</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-53">14.3 文本事件不是直接改图</h3><div class="section-body" id="body-53">
 <p>“召唤暴雨”不会直接把雨滴贴到画面上，而是先被转换成场景事件，再由视频生成器产生连续变化。</p>
-<h3 class="level-3" id="section-54">14.4 “无限世界”不是数学上的永久正确</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-54">14.4 “无限世界”不是数学上的永久正确</h3><div class="section-body" id="body-54">
 <p>论文中的“unbounded”表示系统没有预先固定的最大交互时长，并且通过因果训练、长轨迹蒸馏和缓存管理提高长期稳定性。</p>
 <p>论文展示了约一小时连续生成、覆盖多个场景的结果，但这仍然是工程上的长时稳定验证，不是对所有场景都永远不出错的理论保证。</p>
 <hr>
-<h2 class="level-2" id="section-55">15. 最终总结</h2>
+</div></div><h2 class="level-2" data-source-level="1" id="section-55">15. 最终总结</h2><div class="section-body" id="body-55">
 <p>LingBot-World 2.0 可以拆成四层：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>第一层：输入
 相机位姿、键盘鼠标、文本事件
@@ -331,11 +334,9 @@ Pilot 因果 DiT 根据历史和条件生成下一视频块
 第四层：输出与循环
 VAE 解码 → 时空增强 → 流式显示 → 写回历史 → 继续生成</code></pre></div>
 <p>它最关键的技术主线是：</p>
-<ol><li value="1">用因果视频生成学习“过去如何产生未来”；</li><li value="2">用 MoBA 同时保持因果性和视频块内部一致性；</li><li value="3">用分块提示支持实时变化的用户指令；</li><li value="4">用一致性蒸馏降低生成延迟；</li><li value="5">用 DMD 长轨迹训练抑制自回归漂移；</li><li value="6">用 Director-Pilot 框架把被动视频模型变成可交互世界；</li><li value="7">用异步解码、动态 KV Cache 和时空 Refiner 支撑实时输出。</li></ol></div>
- <div class="next"><a href="../../index.html"><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg>Blog</a><a href="../physbrain/index.html"><small><span class="zh">下一篇</span><span class="en" lang="en">Next</span> <svg class="ico i-arrow" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></small><span class="zh">PhysBrain 1.5：把“看懂、生成动作、预测未来”放进一个模型</span><span class="en" lang="en">PhysBrain 1.5: perception, action and prediction in one model</span></a></div>
+<ol><li value="1">用因果视频生成学习“过去如何产生未来”；</li><li value="2">用 MoBA 同时保持因果性和视频块内部一致性；</li><li value="3">用分块提示支持实时变化的用户指令；</li><li value="4">用一致性蒸馏降低生成延迟；</li><li value="5">用 DMD 长轨迹训练抑制自回归漂移；</li><li value="6">用 Director-Pilot 框架把被动视频模型变成可交互世界；</li><li value="7">用异步解码、动态 KV Cache 和时空 Refiner 支撑实时输出。</li></ol></div></div>
+ <div class="next"><a href="../../index.html"><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg>Blog</a><a href="../physbrain/index.html"><small><span class="zh">下一篇</span><span class="en" lang="en">Next</span> <svg class="ico i-arrow" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></small><span lang="zh-CN">PhysBrain 1.5：把“看懂、生成动作、预测未来”放进一个模型</span></a></div>
  </article>
- <aside><h3><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg><span class="zh">本篇目录</span><span class="en" lang="en">Contents</span></h3><button type="button" class="toc-btn" aria-expanded="false" aria-controls="contents"><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg><span class="zh">本篇目录</span><span class="en" lang="en">Contents</span></button><div id="contents" lang="zh-CN"><a href="#section-7" class="lvl-2">3. 系统中的主要模块</a><a href="#section-19" class="lvl-2">4. MoBA 注意力：为什么既能保持画质，又能因果生成</a><a href="#section-22" class="lvl-2">5. 训练数据怎样准备</a><a href="#section-32" class="lvl-2">6. 因果预训练：模型具体学什么</a><a href="#section-33" class="lvl-2">7. 为什么还要做蒸馏</a><a href="#section-36" class="lvl-2">8. 运行流程：从一张图生成持续世界</a><a href="#section-39" class="lvl-2">9. 部署阶段的完整数据链</a><a href="#section-40" class="lvl-2">10. 实时系统为什么能跑得更快</a><a href="#section-47" class="lvl-2">11. 公开模型家族</a><a href="#section-48" class="lvl-2">12. LingBot-World 2.0 的核心改进</a><a href="#section-49" class="lvl-2">13. 它和传统游戏引擎有什么不同</a><a href="#section-50" class="lvl-2">14. 容易混淆的四个概念</a><a href="#section-55" class="lvl-2">15. 最终总结</a></div><button class="copy" type="button" hidden><svg class="ico i-copy" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg><span class="zh">复制本文链接</span><span class="en" lang="en">Copy link</span></button><span class="copy-status" role="status"></span></aside>
- </div>
 </main><footer class="wrap foot">
 <span>© 2026 UrJohnnyPi</span>
 <a href="#top" aria-label="回到顶部" data-aria="Back to top"><svg class="ico i-up" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-6 6 6-6 6 6"/></svg></a></footer>

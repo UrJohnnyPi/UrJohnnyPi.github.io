@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../../assets/site.css">
 <script defer src="../../assets/site.js"></script>
 </head>
-<body class="reader" id="top" data-title="Pytorch-2 · Xiaolong Li">
+<body class="reader has-outline" id="top" data-title="Pytorch-2 · Xiaolong Li">
 <a class="skip" href="#main"><span class="zh">跳到正文</span><span class="en" lang="en">Skip to content</span></a>
 <header class="mast">
  <div class="wrap bar">
@@ -25,12 +25,15 @@
  </div>
  <div class="reading-progress"></div>
 </header>
+<aside class="toc-panel" aria-label="本篇目录" data-aria="Contents">
+ <button type="button" class="toc-btn" aria-controls="contents" aria-expanded="true" aria-label="收起目录" hidden>
+  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="toc-close" d="m9 3.5-6.5 6.5L9 16.5M17 3.5 10.5 10l6.5 6.5"/><path class="toc-open" d="M2.5 4.5h15M2.5 10h15M2.5 15.5H13"/></svg>
+ </button><div id="contents" role="navigation" aria-label="本篇目录" data-aria="Contents" lang="zh-CN"><div class="toc-row" style="--depth:0"><a href="#note-title" class="lvl-1">Pytorch-2</a></div><div class="toc-branch" id="branch-0"><div class="toc-row" style="--depth:1"><a href="#section-1" class="lvl-2">PyTorch 入门（热身）：用 NumPy 手动实现梯度下降</a></div><div class="toc-row" style="--depth:1"><a href="#section-2" class="lvl-2">PyTorch 入门：用&quot;张量&quot;拟合三阶多项式</a></div><div class="toc-row" style="--depth:1"><a href="#section-3" class="lvl-2">PyTorch 入门：张量和自动求导</a></div><div class="toc-row" style="--depth:1"><a href="#section-4" class="lvl-2">PyTorch 入门：定义新的 autograd 函数</a></div><div class="toc-row" style="--depth:1"><a href="#section-5" class="lvl-2">PyTorch 入门：用 nn 包定义模型</a></div><div class="toc-row" style="--depth:1"><a href="#section-6" class="lvl-2">PyTorch 入门：用 optim 包自动更新参数</a></div><div class="toc-row" style="--depth:1"><a href="#section-7" class="lvl-2">PyTorch 入门：自定义 nn.Module</a></div><div class="toc-row" style="--depth:1"><a href="#section-8" class="lvl-2">PyTorch 入门：控制流 + 权重共享</a></div><div class="toc-row" style="--depth:1"><a href="#section-9" class="lvl-2">PyTorch 入门：torch.nn 到底 是什么？（MNIST 逐步重构）</a></div><div class="toc-row" style="--depth:1"><a href="#section-10" class="lvl-2">叶子节点（leaf tensor） 和 非叶子节点（non-leaf tensor）</a></div><div class="toc-branch" id="branch-10"><div class="toc-row" style="--depth:2"><a href="#section-11" class="lvl-3">1. 一句话理解</a></div><div class="toc-row" style="--depth:2"><a href="#section-12" class="lvl-3">2. 用代码感受一下</a></div><div class="toc-row" style="--depth:2"><a href="#section-13" class="lvl-3">3. 计算图长什么样？</a></div><div class="toc-row" style="--depth:2"><a href="#section-14" class="lvl-3">4. 反向传播后，谁的 .grad 会被保留？</a></div><div class="toc-row" style="--depth:2"><a href="#section-15" class="lvl-3">5. 如果我就是想看非叶子节点的梯度怎么办？</a></div><div class="toc-row" style="--depth:2"><a href="#section-16" class="lvl-3">6. 为什么这个概念很重要？</a></div><div class="toc-row" style="--depth:2"><a href="#section-17" class="lvl-3">7. 常见坑：梯度累加</a></div><div class="toc-row" style="--depth:2"><a href="#section-18" class="lvl-3">8. 判断叶子节点的简单规则</a></div><div class="toc-row" style="--depth:2"><a href="#section-19" class="lvl-3">9. 总结</a></div></div></div></div></aside>
 <main class="wrap" id="main">
  <div class="crumb"><a href="../../index.html"><svg class="ico i-back" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg>Blog</a><span>/</span><a href="../../index.html#torch"><span class="zh">7_Pytorch</span><span class="en" lang="en">7_Pytorch</span></a></div>
- <div class="column">
- <article class="note-torch2"><h1><span class="zh">Pytorch-2</span><span class="en" lang="en">Pytorch-2</span></h1>
- <div class="meta"><span><span class="zh">李晓龙</span><span class="en" lang="en">Xiaolong Li · Chinese original</span></span><a class="source-link" href="https://my.feishu.cn/docx/TQFFdSB4CocWskxwgf6cifeMnKd" target="_blank" rel="noopener noreferrer"><span class="zh">飞书原文</span><span class="en" lang="en">Open in Feishu</span><svg class="ico i-out" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
- <div class="prose source-text" lang="zh-CN"><h2 class="level-2" id="section-1">PyTorch 入门（热身）：用 NumPy 手动实现梯度下降</h2>
+ <article class="note-torch2"><h1 lang="zh-CN" id="note-title">Pytorch-2</h1>
+ <div class="meta"><span><span class="zh">李晓龙</span><span class="en" lang="en">Xiaolong Li · Chinese original</span></span><div class="note-actions"><a class="source-link" href="https://my.feishu.cn/docx/TQFFdSB4CocWskxwgf6cifeMnKd" target="_blank" rel="noopener noreferrer"><span class="zh">飞书原文</span><span class="en" lang="en">Open in Feishu</span><svg class="ico i-out" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><button class="copy" aria-label="复制本文链接" data-aria="Copy link" type="button" hidden><svg class="ico i-copy" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg></button><span class="copy-status" role="status"></span></div></div>
+ <div class="prose source-text" id="note-body" lang="zh-CN"><h2 class="level-2" data-source-level="1" id="section-1">PyTorch 入门（热身）：用 NumPy 手动实现梯度下降</h2><div class="section-body" id="body-1">
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
 PyTorch 入门（热身）：用 NumPy 手动实现梯度下降
 ================================================
@@ -184,7 +187,7 @@ print(&quot;4) 这些手动、易错的计算，在下一篇(PyTorch 张量)里�
 </code></pre></div>
 <p>运行结果：</p>
 <figure class="fig" style="max-width:1392px"><a class="open-figure" href="fig-1.png" title="放大查看"><img src="fig-1.png" width="1392" height="789" alt="PyTorch 入门（热身）：用 NumPy 手动实现梯度下降 · 图 1" loading="lazy"></a></figure>
-<h2 class="level-2" id="section-2">PyTorch 入门：用&quot;张量&quot;拟合三阶多项式</h2>
+</div><h2 class="level-2" data-source-level="1" id="section-2">PyTorch 入门：用&quot;张量&quot;拟合三阶多项式</h2><div class="section-body" id="body-2">
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
 PyTorch 入门：用&quot;张量&quot;拟合三阶多项式（纯手动，不用 autograd）
 ===============================================================
@@ -408,7 +411,7 @@ print(&quot;4) 本课手动推导了梯度，下一步教程会用 autograd 自�
 </code></pre></div>
 <p>运行结果：</p>
 <figure class="fig" style="max-width:1397px"><a class="open-figure" href="fig-2.png" title="放大查看"><img src="fig-2.png" width="1397" height="1282" alt="PyTorch 入门：用&quot;张量&quot;拟合三阶多项式 · 图 2" loading="lazy"></a></figure>
-<h2 class="level-2" id="section-3">PyTorch 入门：张量和自动求导</h2>
+</div><h2 class="level-2" data-source-level="1" id="section-3">PyTorch 入门：张量和自动求导</h2><div class="section-body" id="body-3">
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
 PyTorch 入门：张量和自动求导（用 autograd 拟合三阶多项式）
 ===========================================================
@@ -597,7 +600,7 @@ print(&quot;4) 每轮更新后要清零梯度（.grad = None），否则梯度�
 </code></pre></div>
 <p>运行结果：</p>
 <figure class="fig" style="max-width:1390px"><a class="open-figure" href="fig-3.png" title="放大查看"><img src="fig-3.png" width="1390" height="2029" alt="PyTorch 入门：张量和自动求导 · 图 3" loading="lazy"></a></figure>
-<h2 class="level-2" id="section-4">PyTorch 入门：定义新的 autograd 函数</h2>
+</div><h2 class="level-2" data-source-level="1" id="section-4">PyTorch 入门：定义新的 autograd 函数</h2><div class="section-body" id="body-4">
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
 PyTorch 入门：定义新的 autograd 函数（自定义前向/反向）
 ========================================================
@@ -873,7 +876,7 @@ print(&quot;4) 自定义函数可以被 autograd 跟踪，和内置运算一样�
 </code></pre></div>
 <p>运行结果：</p>
 <figure class="fig" style="max-width:1395px"><a class="open-figure" href="fig-4.png" title="放大查看"><img src="fig-4.png" width="1395" height="1151" alt="PyTorch 入门：定义新的 autograd 函数 · 图 4" loading="lazy"></a></figure>
-<h2 class="level-2" id="section-5">PyTorch 入门：用 nn 包定义模型</h2>
+</div><h2 class="level-2" data-source-level="1" id="section-5">PyTorch 入门：用 nn 包定义模型</h2><div class="section-body" id="body-5">
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
 PyTorch 入门：用 nn 包定义模型（多项式拟合 sin(x)）
 ====================================================
@@ -1148,7 +1151,7 @@ print(&quot;4) 训练循环固定四步：前向 -&gt; 算损失 -&gt; backward 
 </code></pre></div>
 <p>运行结果：</p>
 <figure class="fig" style="max-width:1484px"><a class="open-figure" href="fig-5.png" title="放大查看"><img src="fig-5.png" width="1484" height="1429" alt="PyTorch 入门：用 nn 包定义模型 · 图 5" loading="lazy"></a></figure>
-<h2 class="level-2" id="section-6">PyTorch 入门：用 optim 包自动更新参数</h2>
+</div><h2 class="level-2" data-source-level="1" id="section-6">PyTorch 入门：用 optim 包自动更新参数</h2><div class="section-body" id="body-6">
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
 PyTorch 入门：用 optim 包自动更新参数（多项式拟合 sin(x)）
 ============================================================
@@ -1341,7 +1344,7 @@ print(&quot;4) 训练循环固定四步：前向 -&gt; 算损失 -&gt; backward 
 </code></pre></div>
 <p>运行结果：</p>
 <figure class="fig" style="max-width:1519px"><a class="open-figure" href="fig-6.png" title="放大查看"><img src="fig-6.png" width="1519" height="1513" alt="PyTorch 入门：用 optim 包自动更新参数 · 图 6" loading="lazy"></a></figure>
-<h2 class="level-2" id="section-7">PyTorch 入门：自定义 nn.Module</h2>
+</div><h2 class="level-2" data-source-level="1" id="section-7">PyTorch 入门：自定义 nn.Module</h2><div class="section-body" id="body-7">
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
 PyTorch 入门：自定义 nn.Module（多项式拟合 sin(x)）
 ====================================================
@@ -1525,7 +1528,7 @@ print(&quot;4) 自定义模块和内置模块一样，能被 optimizer 训练、
 </code></pre></div>
 <p>运行结果：</p>
 <figure class="fig" style="max-width:1535px"><a class="open-figure" href="fig-7.png" title="放大查看"><img src="fig-7.png" width="1535" height="1189" alt="PyTorch 入门：自定义 nn.Module · 图 7" loading="lazy"></a></figure>
-<h2 class="level-2" id="section-8">PyTorch 入门：控制流 + 权重共享</h2>
+</div><h2 class="level-2" data-source-level="1" id="section-8">PyTorch 入门：控制流 + 权重共享</h2><div class="section-body" id="body-8">
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
 PyTorch 入门：控制流 + 权重共享（动态计算图）
 ================================================
@@ -1761,7 +1764,7 @@ print(&quot;4) 训练循环仍是固定四步：前向 -&gt; 算损失 -&gt; bac
 </code></pre></div>
 <p>运行结果：</p>
 <figure class="fig" style="max-width:1464px"><a class="open-figure" href="fig-8.png" title="放大查看"><img src="fig-8.png" width="1464" height="894" alt="PyTorch 入门：控制流 + 权重共享 · 图 8" loading="lazy"></a></figure>
-<h2 class="level-2" id="section-9">PyTorch 入门：torch.nn 到底 是什么？（MNIST 逐步重构）</h2>
+</div><h2 class="level-2" data-source-level="1" id="section-9">PyTorch 入门：torch.nn 到底 是什么？（MNIST 逐步重构）</h2><div class="section-body" id="body-9">
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>&quot;&quot;&quot;
 PyTorch 入门：torch.nn 到底 是什么？（MNIST 逐步重构）
 ========================================================
@@ -2462,13 +2465,13 @@ print(&quot;6) DataLoader：接收任意 Dataset，自动按批次迭代。&quot
 </code></pre></div>
 <p>运行结果：</p>
 <figure class="fig" style="max-width:1357px"><a class="open-figure" href="fig-9.png" title="放大查看"><img src="fig-9.png" width="1357" height="1692" alt="PyTorch 入门：torch.nn 到底 是什么？（MNIST 逐步重构） · 图 9" loading="lazy"></a></figure>
-<h2 class="level-2" id="section-10"><strong>叶子节点（leaf tensor）</strong> 和 <strong>非叶子节点（non-leaf tensor）</strong></h2>
-<h3 class="level-3" id="section-11">1. 一句话理解</h3>
+</div><h2 class="level-2" data-source-level="1" id="section-10"><strong>叶子节点（leaf tensor）</strong> 和 <strong>非叶子节点（non-leaf tensor）</strong></h2><div class="section-body" id="body-10">
+<h3 class="level-3" data-source-level="2" id="section-11">1. 一句话理解</h3><div class="section-body" id="body-11">
 <ul><li><strong>叶子节点</strong>：你“亲手”创建的张量，比如 <code>torch.tensor(3.0, requires_grad=True)</code>。</li><li><strong>非叶子节点</strong>：由其他张量“计算”出来的张量，比如 <code>y = x * x</code> 中的 <code>y</code>。</li></ul>
 <p>可以这样想：  </p>
 <p>叶子节点是计算图的“起点”，非叶子节点是“中间结果”或“终点”。</p>
 <hr>
-<h3 class="level-3" id="section-12">2. 用代码感受一下</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-12">2. 用代码感受一下</h3><div class="section-body" id="body-12">
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>import torch
 
 # 自己直接创建的张量 x，就是叶子节点
@@ -2484,7 +2487,7 @@ print(&quot;y.grad_fn =&quot;, y.grad_fn)   # &lt;AddBackward0 object&gt;</code>
 <p>可以看到：</p>
 <ul><li><code>x.is_leaf</code> 是 <code>True</code></li><li><code>y.is_leaf</code> 是 <code>False</code></li><li><code>y.grad_fn</code> 不是 <code>None</code>，它记录了 <code>y</code> 是怎么被算出来的</li></ul>
 <hr>
-<h3 class="level-3" id="section-13">3. 计算图长什么样？</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-13">3. 计算图长什么样？</h3><div class="section-body" id="body-13">
 <p>上面的代码对应的计算图大概是这样：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Plain Text</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>x (叶子节点, requires_grad=True)
 |
@@ -2497,7 +2500,7 @@ v
 y (非叶子节点, grad_fn=&lt;AddBackward0&gt;)</code></pre></div>
 <p>叶子节点是图的“最底层”，非叶子节点是由运算产生的。</p>
 <hr>
-<h3 class="level-3" id="section-14">4. 反向传播后，谁的 <code>.grad</code> 会被保留？</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-14">4. 反向传播后，谁的 <code>.grad</code> 会被保留？</h3><div class="section-body" id="body-14">
 <p>这是很多人容易踩坑的地方。</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>y.backward()
 
@@ -2508,7 +2511,7 @@ print(&quot;y.grad =&quot;, y.grad)   # None</code></pre></div>
 <p>为什么默认不保存？  </p>
 <p>因为非叶子节点通常是中间结果，保存它们的梯度会浪费显存。只有叶子节点的梯度才是我们真正需要的，比如用来更新模型参数。</p>
 <hr>
-<h3 class="level-3" id="section-15">5. 如果我就是想看非叶子节点的梯度怎么办？</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-15">5. 如果我就是想看非叶子节点的梯度怎么办？</h3><div class="section-body" id="body-15">
 <p>可以使用 <code>retain_grad()</code>：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>x = torch.tensor(3.0, requires_grad=True)
 y = x * x + 2
@@ -2520,7 +2523,7 @@ y.backward()
 print(&quot;y.grad =&quot;, y.grad)   # tensor(1.)</code></pre></div>
 <p>注意这里 <code>y.grad</code> 是 <code>1.0</code>，因为任何张量对自己求导都是 1。</p>
 <hr>
-<h3 class="level-3" id="section-16">6. 为什么这个概念很重要？</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-16">6. 为什么这个概念很重要？</h3><div class="section-body" id="body-16">
 <p>在训练神经网络时：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>model = MyModel()
 optimizer = torch.optim.Adam(model.parameters(), lr=0.001)</code></pre></div>
@@ -2528,7 +2531,7 @@ optimizer = torch.optim.Adam(model.parameters(), lr=0.001)</code></pre></div>
 <p>而前向传播中产生的各种激活值、中间特征图等，基本都是<strong>非叶子节点</strong>。</p>
 <p>训练时我们只关心参数的梯度，不关心中间激活值的梯度，所以 PyTorch 为了省内存，默认只保留叶子节点的梯度。</p>
 <hr>
-<h3 class="level-3" id="section-17">7. 常见坑：梯度累加</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-17">7. 常见坑：梯度累加</h3><div class="section-body" id="body-17">
 <p>如果你连续调用多次 <code>backward()</code>，叶子节点的梯度会累加：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>x = torch.tensor(3.0, requires_grad=True)
 
@@ -2546,15 +2549,13 @@ optimizer.step()</code></pre></div>
 <p>或者手动：</p>
 <div class="codebox"><div class="codebar"><span class="caption">代码块</span><span class="syntax">Python</span><button class="copy-code" type="button" hidden>复制代码</button></div><pre tabindex="0"><code>x.grad = None</code></pre></div>
 <hr>
-<h3 class="level-3" id="section-18">8. 判断叶子节点的简单规则</h3>
+</div><h3 class="level-3" data-source-level="2" id="section-18">8. 判断叶子节点的简单规则</h3><div class="section-body" id="body-18">
 <div class="sheet cols-2" tabindex="0" role="region" aria-label="表 1" style="--mw:465px"><table><colgroup><col style="width:50.0000%"><col style="width:50.0000%"></colgroup><thead><tr><th scope="col" class="left">情况</th><th scope="col" class="left"><code>is_leaf</code></th></tr></thead><tbody><tr><td class="left">你直接 <code>torch.tensor(...)</code> 创建，<code>requires_grad=True</code></td><td class="left">✅ True</td></tr><tr><td class="left">你直接 <code>torch.tensor(...)</code> 创建，<code>requires_grad=False</code></td><td class="left">✅ True</td></tr><tr><td class="left">通过张量运算得到，比如 <code>y = x + 1</code></td><td class="left">❌ False</td></tr><tr><td class="left">通过 <code>detach()</code> 得到的张量，<code>requires_grad=False</code></td><td class="left">✅ True</td></tr></tbody></table></div>
 <hr>
-<h3 class="level-3" id="section-19">9. 总结</h3>
-<ul><li><strong>叶子节点</strong>：你直接创建的张量，通常对应模型参数。</li><li><strong>非叶子节点</strong>：运算产生的张量，通常对应中间结果。</li><li>反向传播后，默认只有<strong>叶子节点的 </strong><strong><code>.grad</code></strong><strong> 会被保留</strong>。</li><li>想看非叶子节点的梯度，用 <code>retain_grad()</code>。</li><li>梯度会累加，训练时记得清零。</li></ul></div>
- <div class="next"><a href="../../index.html"><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg>Blog</a><a href="../torch3/index.html"><small><span class="zh">下一篇</span><span class="en" lang="en">Next</span> <svg class="ico i-arrow" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></small><span class="zh">Pytorch-3</span><span class="en" lang="en">Pytorch-3</span></a></div>
+</div><h3 class="level-3" data-source-level="2" id="section-19">9. 总结</h3><div class="section-body" id="body-19">
+<ul><li><strong>叶子节点</strong>：你直接创建的张量，通常对应模型参数。</li><li><strong>非叶子节点</strong>：运算产生的张量，通常对应中间结果。</li><li>反向传播后，默认只有<strong>叶子节点的 </strong><strong><code>.grad</code></strong><strong> 会被保留</strong>。</li><li>想看非叶子节点的梯度，用 <code>retain_grad()</code>。</li><li>梯度会累加，训练时记得清零。</li></ul></div></div></div>
+ <div class="next"><a href="../../index.html"><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg>Blog</a><a href="../torch3/index.html"><small><span class="zh">下一篇</span><span class="en" lang="en">Next</span> <svg class="ico i-arrow" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></small><span lang="zh-CN">Pytorch-3</span></a></div>
  </article>
- <aside><h3><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg><span class="zh">本篇目录</span><span class="en" lang="en">Contents</span></h3><button type="button" class="toc-btn" aria-expanded="false" aria-controls="contents"><svg class="ico i-list" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg><span class="zh">本篇目录</span><span class="en" lang="en">Contents</span></button><div id="contents" lang="zh-CN"><a href="#section-1" class="lvl-2">PyTorch 入门（热身）：用 NumPy 手动实现梯度下降</a><a href="#section-2" class="lvl-2">PyTorch 入门：用&quot;张量&quot;拟合三阶多项式</a><a href="#section-3" class="lvl-2">PyTorch 入门：张量和自动求导</a><a href="#section-4" class="lvl-2">PyTorch 入门：定义新的 autograd 函数</a><a href="#section-5" class="lvl-2">PyTorch 入门：用 nn 包定义模型</a><a href="#section-6" class="lvl-2">PyTorch 入门：用 optim 包自动更新参数</a><a href="#section-7" class="lvl-2">PyTorch 入门：自定义 nn.Module</a><a href="#section-8" class="lvl-2">PyTorch 入门：控制流 + 权重共享</a><a href="#section-9" class="lvl-2">PyTorch 入门：torch.nn 到底 是什么？（MNIST 逐步重构）</a><a href="#section-10" class="lvl-2">叶子节点（leaf tensor） 和 非叶子节点（non-leaf tensor）</a><a href="#section-11" class="lvl-3">1. 一句话理解</a><a href="#section-12" class="lvl-3">2. 用代码感受一下</a><a href="#section-13" class="lvl-3">3. 计算图长什么样？</a><a href="#section-14" class="lvl-3">4. 反向传播后，谁的 .grad 会被保留？</a><a href="#section-15" class="lvl-3">5. 如果我就是想看非叶子节点的梯度怎么办？</a><a href="#section-16" class="lvl-3">6. 为什么这个概念很重要？</a><a href="#section-17" class="lvl-3">7. 常见坑：梯度累加</a><a href="#section-18" class="lvl-3">8. 判断叶子节点的简单规则</a><a href="#section-19" class="lvl-3">9. 总结</a></div><button class="copy" type="button" hidden><svg class="ico i-copy" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg><span class="zh">复制本文链接</span><span class="en" lang="en">Copy link</span></button><span class="copy-status" role="status"></span></aside>
- </div>
 </main><footer class="wrap foot">
 <span>© 2026 UrJohnnyPi</span>
 <a href="#top" aria-label="回到顶部" data-aria="Back to top"><svg class="ico i-up" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-6 6 6-6 6 6"/></svg></a></footer>
