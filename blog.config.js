@@ -79,9 +79,9 @@ window.BLOG_CONFIG = [
         { 标题: "TD-MPC2 技术架构详解：从世界模型、训练机制到机器人决策", 链接: "https://my.feishu.cn/docx/IyofdjgEGoZOqKxjxn8cWLLDn9b", 关键词: "规划" },
       ] },
       { 子目录: "π", 内容: [
-        { 附件: "pi1.pdf", 链接: "https://my.feishu.cn/file/RFpIbSudBoN0qPxw45ecR4t0nkG" },
         { 标题: "π0.7 技术架构说明", 链接: "https://my.feishu.cn/docx/JDm1d4N0QonWwOxKI1McsQYpnhh", 关键词: "VLA Physical Intelligence" },
         { 标题: "π1 技术架构详解：从动作原生预训练、多层推理到机器人自主决策", 链接: "https://my.feishu.cn/docx/IONIdboYAoFpGQx1upcceptln2c", 关键词: "VLA Physical Intelligence" },
+        { 附件: "pi1.pdf", 链接: "https://my.feishu.cn/file/RFpIbSudBoN0qPxw45ecR4t0nkG" },
       ] },
       { 标题: "brainwave", 链接: "https://my.feishu.cn/docx/AytUdlLa4o3hpcxUEvzc0AORnCf", 关键词: "RUA WAM world model 世界模型 VLA 思考" },
       { 标题: "评测", 链接: "https://my.feishu.cn/docx/Gm5QdqBBxo8quFxH8U9csKLinFc", 关键词: "WorldArena benchmark 机器人 评测 榜单 基准" },
