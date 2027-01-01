@@ -12,7 +12,7 @@
 
 <link rel="stylesheet" href="assets/site.css?v=18">
 <script defer src="blog.config.js"></script>
-<script defer src="assets/site.js?v=18"></script>
+<script defer src="assets/site.js?v=19"></script>
 </head>
 <body class="library" id="top">
 <a class="skip" href="#main"><span class="zh">跳到正文</span><span class="en" lang="en">Skip to content</span></a>
@@ -56,7 +56,9 @@
  const template=document.currentScript.previousElementSibling;
  const el=template.content.firstElementChild;
  try{
-  const n=localStorage.getItem(el.dataset.cache);
+  let n;
+  try{n=localStorage.getItem(el.dataset.cache)}catch{}
+  if(n==null)n=sessionStorage.getItem(el.dataset.cache);
   if(/^(0|[1-9][0-9]*)$/.test(n)&&Number.isSafeInteger(Number(n))){
    el.querySelector('.view-value').textContent=n;
    el.hidden=false;

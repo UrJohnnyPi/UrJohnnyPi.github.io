@@ -247,21 +247,29 @@ if(counter){
  const key=counter.dataset.cache;
  const canonical=q('link[rel="canonical"]').href;
  const published=location.origin==='https://urjohnnypi.github.io';
- const transition='jp:internal-nav';
+ // Mark only an activated menu link. The versioned URL bypasses pre-fix HTML
+ // cached at / or /about/. Remove the marker before sharing or refreshing.
+ function markSwitch(ev){
+  if(ev.defaultPrevented||ev.button>1)return;
+  const a=ev.target.closest('.bar a[href]');
+  if(!a||a.origin!==location.origin)return;
+  const original=a.href, target=new URL(original);
+  target.searchParams.set('_nav','19');
+  a.href=target.href;
+  setTimeout(()=>{if(a.href===target.href)a.href=original},0);
+ }
  function internalNavigation(){
+  const url=new URL(location.href);
+  if(url.searchParams.get('_nav')==='19'){
+   url.searchParams.delete('_nav');
+   try{history.replaceState(history.state,'',url)}catch{}
+   return true;
+  }
   const type=performance.getEntriesByType('navigation')[0]?.type;
-  let next;
-  try{
-   const raw=sessionStorage.getItem(transition);
-   sessionStorage.removeItem(transition);
-   next=JSON.parse(raw);
-  }catch{}
   if(type==='back_forward')return true;
-  if(type==='reload')return false;
-  // The one-use marker covers browsers that suppress the Referrer header.
-  if(!document.referrer)return next?.url===location.href&&next.until>Date.now();
-  const from=new URL(document.referrer);
-  return from.origin===location.origin&&/^\/(?:about\/)?(?:index\.html)?$/.test(from.pathname);
+  if(type==='reload'||!document.referrer)return false;
+  // Plain links from previous releases and the browser's "Open link" menu.
+  return new URL(document.referrer).origin===location.origin;
  }
  let state=published?'loading':'preview';
  function count(raw){
@@ -270,7 +278,11 @@ if(counter){
   return Number.isSafeInteger(n)?n:null;
  }
  function cached(name){
-  try{return count(localStorage.getItem(name))}catch{return null}
+  try{
+   const n=localStorage.getItem(name);
+   if(n!==null)return count(n);
+  }catch{}
+  try{return count(sessionStorage.getItem(name))}catch{return null}
  }
  function show(n){
   if(n===null||n<(count(value.textContent)??0))return;
@@ -281,7 +293,8 @@ if(counter){
   // Other tabs can finish first. A late reply must not roll back a cumulative total.
   const latest=Math.max(n,cached(key)??0);
   show(latest);
-  save(key,String(latest));
+  try{localStorage.setItem(key,String(latest))}
+  catch{try{sessionStorage.setItem(key,String(latest))}catch{}}
  }
  function describe(){
   const scope=t('全站累计访问量','Total site visits');
@@ -314,12 +327,8 @@ if(counter){
  }
  if(published){
   const internal=internalNavigation();
-  document.addEventListener('click',ev=>{
-   if(ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.altKey||ev.ctrlKey||ev.shiftKey)return;
-   const a=ev.target.closest('.bar a[href]');
-   if(!a||a.target||a.origin!==location.origin||a.href===location.href)return;
-   try{sessionStorage.setItem(transition,JSON.stringify({url:a.href,until:Date.now()+30000}))}catch{}
-  });
+  document.addEventListener('click',markSwitch);
+  document.addEventListener('auxclick',markSwitch);
   show(cached(key));
   addEventListener('storage',e=>{if(e.key===key)show(count(e.newValue))});
   addEventListener('pageshow',e=>{if(e.persisted)show(cached(key))});

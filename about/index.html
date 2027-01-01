@@ -11,7 +11,7 @@
 <script>(()=>{const d=document.documentElement;try{d.dataset.theme=localStorage.getItem('xl-theme')||'light';if((new URLSearchParams(location.search).get('lang')||localStorage.getItem('xl-lang'))==='en')d.lang='en'}catch{}})()</script>
 
 <link rel="stylesheet" href="../assets/site.css?v=18">
-<script defer src="../assets/site.js?v=18"></script>
+<script defer src="../assets/site.js?v=19"></script>
 </head>
 <body class="home" id="top">
 <a class="skip" href="#main"><span class="zh">跳到正文</span><span class="en" lang="en">Skip to content</span></a>
@@ -59,7 +59,9 @@
  const template=document.currentScript.previousElementSibling;
  const el=template.content.firstElementChild;
  try{
-  const n=localStorage.getItem(el.dataset.cache);
+  let n;
+  try{n=localStorage.getItem(el.dataset.cache)}catch{}
+  if(n==null)n=sessionStorage.getItem(el.dataset.cache);
   if(/^(0|[1-9][0-9]*)$/.test(n)&&Number.isSafeInteger(Number(n))){
    el.querySelector('.view-value').textContent=n;
    el.hidden=false;
