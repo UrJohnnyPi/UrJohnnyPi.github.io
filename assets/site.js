@@ -3,7 +3,6 @@
 const q=(s,el=document)=>el.querySelector(s), all=(s,el=document)=>Array.from(el.querySelectorAll(s));
 const root=document.documentElement, lang=q('.language'),theme=q('.theme'),web=/^https?:$/.test(location.protocol);
 const en=()=>root.lang==='en', t=(z,a)=>en()?a:z;
-const cnTitle=document.title;
 const field=q('#query'), groups=all('.group');
 const actions=[];
 const def=()=>{for(const fn of actions)fn()};
@@ -11,7 +10,6 @@ const save=(name,v)=>{try{localStorage.setItem(name,v)}catch{}};
 const attrs=all('[data-aria]').map(el=>[el,el.getAttribute('aria-label')]);
 const local=all('a[href]').filter(a=>!a.hasAttribute('download')&&!a.getAttribute('href').startsWith('#')&&a.getAttribute('href').includes('index.html')&&(web?a.origin===location.origin:a.protocol==='file:'));
 function updateLanguage(){
- document.title=en()?document.body.dataset.title:cnTitle;
  for(const [el,label]of attrs)el.setAttribute('aria-label',t(label,el.dataset.aria));
  for(const a of local){
   let u=new URL(a.href);
@@ -403,6 +401,49 @@ if(prose){
   frame=requestAnimationFrame(()=>{adjust();request()});
  });
  document.fonts.ready.then(adjust);
+}
+// Register one page view per published page load. Ignore filters, language and anchors.
+const counter=q('[data-views]');
+if(counter){
+ const value=q('.view-value',counter);
+ const siteTotal=counter.dataset.views==='site_pv';
+ const canonical=q('link[rel="canonical"]').href;
+ const published=location.origin==='https://urjohnnypi.github.io';
+ let state=published?'loading':'preview';
+ function describe(){
+  const scope=siteTotal?t('全站累计访问量','Total site visits'):t('本文浏览量','Article views');
+  const detail=state==='preview'?t('本地预览不计数','Preview not counted'):
+   state==='loading'?t('正在加载','Loading'):
+   state==='ready'?'Vercount':t('统计暂不可用','Count unavailable');
+  counter.title=scope+' · '+detail;
+ }
+ actions.push(describe);
+ async function recordView(){
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),6500);
+  try{
+   let isNewUv=false;
+   try{isNewUv=localStorage.getItem('jp-visited')!=='1'}catch{}
+   const response=await fetch('https://events.vercount.one/api/v2/log',{
+    method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',
+    referrerPolicy:'no-referrer',signal:controller.signal,
+    body:JSON.stringify({url:canonical,isNewUv})
+   });
+   if(!response.ok)throw new Error('Count unavailable');
+   const result=await response.json();
+   const raw=result.data?.[counter.dataset.views];
+   if(result.status!=='success'||!['string','number'].includes(typeof raw)||
+      !/^\d+$/.test(String(raw))||!Number.isSafeInteger(Number(raw)))throw new Error('Invalid count');
+   if(isNewUv)save('jp-visited','1');
+   value.textContent=String(Number(raw));
+   state='ready';
+  }catch{state='unavailable'}
+  finally{clearTimeout(timeout);describe()}
+ }
+ if(published){
+  if(document.prerendering)document.addEventListener('prerenderingchange',recordView,{once:true});
+  else recordView();
+ }
 }
 updateLanguage();
 })();
