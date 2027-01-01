@@ -92,10 +92,11 @@ window.BLOG_CONFIG = [
     分类: "RUA", 标识: "rua",
     文件夹: "https://my.feishu.cn/drive/folder/AK2bfMbEAlzR2wd6Xbuc2C51nOg",
     内容: [
-      { 标题: "Fast-RUA", 链接: "https://my.feishu.cn/docx/TFm3dGW1uoNFHgxEw5gcc3ElnDe" },
       { 标题: "HERON-WorldRUA：让机器人在动手之前，先理解自己所处的物理世界", 链接: "https://my.feishu.cn/docx/GG60dLdhQoOQ6DxVXl3cnGtznhf", 关键词: "Code-as-World 机器人" },
+      { 标题: "Fast-RUA", 链接: "https://my.feishu.cn/docx/TFm3dGW1uoNFHgxEw5gcc3ElnDe" },
       { 标题: "Instant-RUA", 链接: "https://my.feishu.cn/docx/O1QydOqSSoh65Oxjzr9c0tlBnek" },
       { 标题: "Unified-RUA", 链接: "https://my.feishu.cn/docx/Vog3d4u8KobCV4xwr1pcbKufnLe" },
+      { 标题: "PhysBrain 1.6", 链接: "https://my.feishu.cn/docx/SSTEdwob9oxgsCx3gIBcdONDn2f" },
     ],
   },
 
