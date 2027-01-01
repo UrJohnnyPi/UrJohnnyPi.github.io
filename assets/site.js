@@ -3,7 +3,125 @@
 const q=(s,el=document)=>el.querySelector(s), all=(s,el=document)=>Array.from(el.querySelectorAll(s));
 const root=document.documentElement, lang=q('.language'),theme=q('.theme'),web=/^https?:$/.test(location.protocol);
 const en=()=>root.lang==='en', t=(z,a)=>en()?a:z;
-const field=q('#query'), groups=all('.group');
+const field=q('#query');
+
+// Build both the filter bar and the list from blog.config.js, including file:// previews.
+function renderCatalog(config){
+ const list=q('.groups'), bar=q('.filter [role=group]'), icons=q('#blog-icons').content;
+ const issues=[], used=new Set(['all',...all('[id]').map(el=>el.id)]);
+ function el(tag,cls='',text=''){
+  const node=document.createElement(tag);
+  if(cls)node.className=cls;
+  if(text)node.textContent=text;
+  return node;
+ }
+ const icon=name=>q('.i-'+name,icons).cloneNode(true);
+ const text=v=>typeof v==='string'?v.trim():'';
+ function bilingual(node,cn,en){
+  const english=el('span','en',en||cn);english.lang='en';
+  node.append(el('span','zh',cn),english);
+ }
+ function external(link,where){
+  const url=text(link);
+  try{
+   if(/^https?:\/\/\S+$/i.test(url)&&!url.includes('替换成文档标识')){
+    const dest=new URL(url);
+    if(dest.hostname&&!dest.username&&!dest.password){
+     const a=el('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+     return a;
+    }
+   }
+  }catch{}
+  issues.push(where+' 的链接无效，请粘贴完整网址');
+ }
+ function renderItems(parent,items,path,inside=false){
+  if(!Array.isArray(items)){issues.push(path+' 的「内容」应使用方括号');return}
+  let ul;
+  const files=[];
+  items.forEach((item,i)=>{
+   const pos=path+' 第 '+(i+1)+' 项';
+   const types=['子目录','标题','附件'].filter(k=>text(item?.[k]));
+   if(types.length!==1){issues.push(pos+' 请填写一个标题、附件或子目录名');return}
+   const type=types[0],name=text(item[type]);
+   if(type==='子目录'){
+    const dir=el('details','subfolder');
+    dir.dataset.name=name;dir.open=true;
+    dir.append(el('summary','',name));
+    renderItems(dir,item.内容,path+' / '+name,true);
+    if(dir.querySelector('[data-search]'))parent.append(dir);
+    ul=null;
+    return;
+   }
+   const a=external(item.链接,path+' / '+name);
+   if(!a)return;
+   const file=type==='附件',row=el(file?'div':'li',file?'file-row':'');
+   row.dataset.search=text(item.关键词)||(file?name:'');
+   if(file)a.append(icon('file'));
+   const label=el('span','',name);label.lang='zh-CN';
+   a.append(label,icon('out'));row.append(a);
+   if(file){
+    if(inside){parent.append(row);ul=null}
+    else files.push(row);
+   }else{
+    if(!ul){ul=el('ul');parent.append(ul)}
+    ul.append(row);
+   }
+  });
+  if(files.length){
+   const more=el('details','attachments'),head=el('summary');
+   head.append(icon('folder'));bilingual(head,'相关附件','Files');
+   head.append(el('span','',String(files.length)),icon('down'));
+   more.append(head,...files);parent.append(more);
+  }
+ }
+ if(!Array.isArray(config))issues.push('文件未加载或格式有误，请检查引号、逗号和括号');
+ else config.forEach((cat,index)=>{
+  const name=text(cat?.分类);
+  if(!name){issues.push('第 '+(index+1)+' 个分类缺少名称');return}
+  const key=text(cat.标识)||'topic-'+(index+1);
+  if(!/^[a-zA-Z][\w-]*$/.test(key)||used.has(key)){
+   issues.push(name+' 的标识重复或格式错误，新增分类可省略标识');return;
+  }
+  used.add(key);
+  const english=text(cat.英文)||name,short=text(cat.短名)||name;
+  const button=el('button');button.type='button';button.dataset.filter=key;
+  bilingual(button,short,text(cat.英文短名)||text(cat.英文)||short);bar.append(button);
+  const section=el('section','group'),head=el('div','group-head'),h=el('h2');
+  section.id=key;
+  const prefix=(list.childElementCount+1)+'_';
+  bilingual(h,prefix+name,prefix+english);head.append(h);
+  if(text(cat.文件夹)){
+   const a=external(cat.文件夹,name+' 文件夹');
+   if(a){
+    a.className='folder';a.setAttribute('aria-label','在飞书打开'+prefix+name+'文件夹');
+    a.dataset.aria='Open '+prefix+english+' folder in Feishu';
+    a.append(icon('out'));head.append(a);
+   }
+  }
+  section.append(head);
+  renderItems(section,cat.内容??[],name);
+  // Share two desktop grid rows for a long column; avoid pinning any topic to a slot.
+  if(all('li,.subfolder',section).length>=9)section.classList.add('tall');
+  list.append(section);
+ });
+ for(const a of all('.roadmap a[href*="#"]')){
+  if(!all('.group',list).some(s=>s.id===a.hash.slice(1)))a.replaceWith(a.textContent);
+ }
+ const warning=q('#config-error');
+ if(issues.length){
+  console.warn('blog.config.js\n'+issues.join('\n'));
+  if(!web||!list.children.length||new URLSearchParams(location.search).has('check')){
+   warning.textContent='请检查 blog.config.js\n'+issues.join('\n');warning.hidden=false;
+  }
+ }else if(!list.children.length){
+  const empty=q('#empty');
+  empty.replaceChildren();
+  bilingual(empty,'0 个分类','0 topics');
+  empty.hidden=false;
+ }
+}
+if(field)renderCatalog(window.BLOG_CONFIG);
+const groups=all('.group');
 const actions=[];
 const def=()=>{for(const fn of actions)fn()};
 const save=(name,v)=>{try{localStorage.setItem(name,v)}catch{}};
@@ -46,10 +164,18 @@ const chat=q('.wechat');if(chat){
  document.addEventListener('click',e=>{if(!chat.contains(e.target)) chat.open=false});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&chat.open){chat.open=false;q('summary',chat).focus()}});
 }
-if(field){
+if(field&&groups.length){
  const filters=all('[data-filter]'),normalize=x=>x.toLowerCase().normalize('NFKC').replace(/π/g,'pi').replace(/[.·_\s–—-]/g,'');
  let group='all';
- const rows=groups.map(section=>[section,all('[data-search]',section).map(row=>[row,normalize(q('h2',section).textContent+' '+(row.closest('.subfolder')?.dataset.name||'')+' '+row.textContent+' '+row.dataset.search)])]);
+ const rows=groups.map(section=>{
+  const label=q('h2',section).textContent+' '+filters.find(b=>b.dataset.filter===section.id).textContent;
+  const items=all('[data-search]',section).map(row=>{
+   let text=label+' '+row.textContent+' '+row.dataset.search;
+   for(let dir=row.closest('.subfolder');dir;dir=dir.parentElement.closest('.subfolder'))text+=' '+dir.dataset.name;
+   return [row,normalize(text)];
+  });
+  return [section,items];
+ });
  function update(){
   const terms=field.value.trim().split(/\s+/).map(normalize);
   let total=0;
@@ -59,7 +185,7 @@ if(field){
    for(const [row,text]of items){
     const absent=(group!=='all'&&group!==section.id)||!terms.every(x=>text.includes(x));
     row.hidden=absent;
-    if(!absent){count++;if(row.matches('.file-row'))extra++}
+    if(!absent){count++;if(row.closest('.attachments'))extra++}
    }
    for(const folder of all('.subfolder',section)){
     folder.hidden=!q('[data-search]:not([hidden])',folder);
@@ -74,15 +200,20 @@ if(field){
    if(more){
     more.hidden=extra===0;
     q('summary>span:last-of-type',more).textContent=extra;
-    if(field.value.trim())more.open=extra>0;
-    else if(more.dataset.searched)more.open=false;
-    more.dataset.searched=field.value.trim();
+    if(field.value.trim()){
+     if(!more.dataset.prior)more.dataset.prior=more.open?'open':'shut';
+     more.open=extra>0;
+    }else if(more.dataset.prior){
+     more.open=more.dataset.prior==='open';delete more.dataset.prior;
+    }
    }
-   section.hidden=!count;total+=count;
+   const chosen=group==='all'||group===section.id;
+   section.hidden=!chosen||(!count&&!!field.value.trim());
+   total+=count;
   }
   q('.groups').classList.toggle('selected',groups.filter(el=>!el.hidden).length===1);
-  q('#empty').hidden=total!==0;
-  q('.count').textContent=field.value.trim()||group!=='all'?t(total+' 项',total+(total===1?' result':' results')):t(groups.length+' 个分类',groups.length+' topics');
+  q('#empty').hidden=total!==0||!field.value.trim();
+  q('.count').textContent=field.value.trim()||group!=='all'?t(total+' 项',total+(total===1?' result':' results')):t(groups.length+' 个分类',groups.length+(groups.length===1?' topic':' topics'));
  }
  function choose(key){
   group=key;let url=new URL(location.href);url.hash=key==='all'?'':key;
@@ -109,13 +240,29 @@ if(field){
  restore();actions.push(update);addEventListener('hashchange',restore);
  addEventListener('pageshow',ev=>{if(!ev.persisted)restore()});
 }
-// Register one page view per published page load. Ignore filters, language and anchors.
+// Count site entries and explicit reloads. Internal navigation reuses the shared total.
 const counter=q('[data-views]');
 if(counter){
  const value=q('.view-value',counter);
  const key=counter.dataset.cache;
  const canonical=q('link[rel="canonical"]').href;
  const published=location.origin==='https://urjohnnypi.github.io';
+ const transition='jp:internal-nav';
+ function internalNavigation(){
+  const type=performance.getEntriesByType('navigation')[0]?.type;
+  let next;
+  try{
+   const raw=sessionStorage.getItem(transition);
+   sessionStorage.removeItem(transition);
+   next=JSON.parse(raw);
+  }catch{}
+  if(type==='back_forward')return true;
+  if(type==='reload')return false;
+  // The one-use marker covers browsers that suppress the Referrer header.
+  if(!document.referrer)return next?.url===location.href&&next.until>Date.now();
+  const from=new URL(document.referrer);
+  return from.origin===location.origin&&/^\/(?:about\/)?(?:index\.html)?$/.test(from.pathname);
+ }
  let state=published?'loading':'preview';
  function count(raw){
   if(!['string','number'].includes(typeof raw)||!/^\d+$/.test(String(raw)))return null;
@@ -152,7 +299,7 @@ if(counter){
    try{isNewUv=localStorage.getItem('jp-visited')!=='1'}catch{}
    const response=await fetch('https://events.vercount.one/api/v2/log',{
     method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',
-    referrerPolicy:'no-referrer',signal:controller.signal,
+    referrerPolicy:'no-referrer',signal:controller.signal,keepalive:true,
     body:JSON.stringify({url:canonical,isNewUv})
    });
    if(!response.ok)throw new Error('Count unavailable');
@@ -166,10 +313,18 @@ if(counter){
   finally{clearTimeout(timeout);describe()}
  }
  if(published){
+  const internal=internalNavigation();
+  document.addEventListener('click',ev=>{
+   if(ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.altKey||ev.ctrlKey||ev.shiftKey)return;
+   const a=ev.target.closest('.bar a[href]');
+   if(!a||a.target||a.origin!==location.origin||a.href===location.href)return;
+   try{sessionStorage.setItem(transition,JSON.stringify({url:a.href,until:Date.now()+30000}))}catch{}
+  });
   show(cached(key));
   addEventListener('storage',e=>{if(e.key===key)show(count(e.newValue))});
   addEventListener('pageshow',e=>{if(e.persisted)show(cached(key))});
-  if(document.prerendering)document.addEventListener('prerenderingchange',recordView,{once:true});
+  if(internal)state='ready';
+  else if(document.prerendering)document.addEventListener('prerenderingchange',recordView,{once:true});
   else recordView();
  }
 }

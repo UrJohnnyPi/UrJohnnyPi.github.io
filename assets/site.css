@@ -288,11 +288,13 @@ html[lang=en] .repo h3{font-size:18px}
 .file-row{display:flex;align-items:center;gap:14px;border-bottom:var(--line)}
 .file-row a:first-child{flex:1;justify-content:flex-start;font-size:14px!important;min-width:0;border:0}
 .file-row .i-file{color:var(--muted);width:16px}
-.groups:not(.selected):has(.group[hidden]){grid-auto-flow:row}
+/* Follow the configured order. A large section can share two grid rows. */
+.filter>div,.group,.group h2,.subfolder>summary{min-width:0}
+.filter button,.group h2,.subfolder>summary{max-width:100%;overflow-wrap:anywhere}
+.subfolder>.subfolder{margin-left:16px}
+#config-error{margin:18px 0;white-space:pre-line;overflow-wrap:anywhere;color:var(--link)}
 @media(min-width:801px){
-.groups:not(:has(.group[hidden])) #world{grid-column:1;grid-row:3/span 2}
-.groups:not(:has(.group[hidden])) #rua{grid-column:2;grid-row:3}
-.groups:not(:has(.group[hidden])) #torch{grid-column:2;grid-row:4}
+ .groups:not(.selected):not(:has(.group[hidden]))>.group.tall{grid-row:span 2}
 }
 @media(max-width:1050px){.filter button{padding:5px 10px}.group h2{font-size:19px}}
 @media(max-width:840px){
