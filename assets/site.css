@@ -146,10 +146,12 @@ nav a[aria-current]::after{content:"";position:absolute;bottom:12px;left:0;right
 .filter button[aria-pressed=true]{background:var(--pale);color:var(--link);font-weight:600}
 .filter button:hover{color:var(--link)}
 .count{color:var(--muted);white-space:nowrap}
-.groups{display:grid;grid-template-columns:1fr 1fr;column-gap:5.7%;row-gap:42px;align-items:start}
+/* A disclosure changes only the height of its own column. */
+html:has(body.library){scrollbar-gutter:stable}
+.groups{display:flex;align-items:flex-start;column-gap:5.6%}
+.groups>div{display:flex;flex-direction:column;gap:32px;min-width:0;flex:1 1 0}
 .group h2{font-size:23px;gap:13px;padding-bottom:15px;border-bottom:1.5px solid var(--muted)}
 .group a{justify-content:space-between;gap:10px;font-size:15.5px;line-height:1.65;min-height:53px;padding:12px 0;border-bottom:1px solid var(--rule);color:var(--text)}
-.groups.selected{grid-template-columns:1fr}
 .groups.selected .group a{font-size:17px;min-height:62px}
 #empty{text-align:center;padding:40px 0 55px}
 #empty button{color:var(--link)}
@@ -157,14 +159,13 @@ h1:lang(zh),h2:lang(zh){font-kerning:normal}
 @media(max-width:930px){
  .library-title{gap:18px}.search{width:240px;max-width:100%}
  .library-title p{font-size:15px}.filter button{padding:5px 12px}
- .groups{column-gap:4%}.group a{font-size:15px}
+ .group a{font-size:15px}
 }
 @media(max-width:800px){
  .library-title{padding-top:37px;display:block}.library-title h1{font-size:34px}
  .search{width:100%;margin:20px 0 0}
  .filter{margin:19px 0 28px;font-size:14px}.filter>div{gap:5px}
  .filter button{padding:5px 10px}
- .groups{grid-template-columns:1fr;row-gap:33px}
  .group h2{font-size:21px;padding-bottom:10px}
  .groups.selected .group a{font-size:15.5px;min-height:52px}
 }
@@ -278,21 +279,16 @@ html[lang=en] .repo h3{font-size:18px}
 .repo-body p,.group li a>span{ text-wrap:balance }
 .groups.selected .group .folder{min-height:0}
 .groups.selected .group li a{font-size:16px;min-height:53px}
-.groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 5.6%}
 .group a:not(.folder){padding:10px 0;line-height:1.64;min-height:49px}
 .attachments summary{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13.5px;padding:10px 0 0}
 .attachments summary .i-down{width:14px;margin-left:2px}.attachments[open] .i-down{transform:rotate(180deg)}
 .file-row{display:flex;align-items:center;gap:14px;border-bottom:var(--line)}
 .file-row a:first-child{flex:1;justify-content:flex-start;font-size:14px!important;min-width:0;border:0}
 .file-row .i-file{color:var(--muted);width:16px}
-/* Follow the configured order. A large section can share two grid rows. */
 .filter>div,.group,.group h2,.subfolder>summary{min-width:0}
 .filter button,.group h2,.subfolder>summary{max-width:100%;overflow-wrap:anywhere}
 .subfolder>.subfolder{margin-left:16px}
 #config-error{margin:18px 0;white-space:pre-line;overflow-wrap:anywhere;color:var(--link)}
-@media(min-width:801px){
- .groups:not(.selected):not(:has(.group[hidden]))>.group.tall{grid-row:span 2}
-}
 @media(max-width:1050px){.filter button{padding:5px 10px}.group h2{font-size:19px}}
 @media(max-width:840px){
  .bar .sep{margin:0 1px}.bar nav{gap:24px}
@@ -301,7 +297,6 @@ html[lang=en] .repo h3{font-size:18px}
  .filter button{padding:5px 9px}
 }
 @media(max-width:800px){
- .groups{grid-template-columns:minmax(0,1fr);gap:31px}
  .filter{margin:19px 0 30px}
  #about,.library-title{padding-top:37px}
  .bio h1,.library-title h1{font-size:33px}

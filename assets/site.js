@@ -98,8 +98,6 @@ function renderCatalog(config){
   }
   section.append(head);
   renderItems(section,cat.内容??[],name);
-  // Share two desktop grid rows for a long column; avoid pinning any topic to a slot.
-  if(all('li,.subfolder',section).length>=9)section.classList.add('tall');
   list.append(section);
  });
  for(const a of all('.roadmap a[href*="#"]')){
@@ -165,6 +163,33 @@ const chat=q('.wechat');if(chat){
 if(field&&groups.length){
  const filters=all('[data-filter]'),normalize=x=>x.toLowerCase().normalize('NFKC').replace(/π/g,'pi').replace(/[.·_\s–—-]/g,'');
  let group='all';
+ const list=q('.groups'), narrow=matchMedia('(max-width:800px)');
+ const columns=[document.createElement('div'),document.createElement('div')];
+ list.replaceChildren(...columns);
+ // Keep the original placement of long topics. Weights depend on the catalog,
+ // never on the open state or the rendered height of a folder.
+ const weights=groups.map(section=>all('li,.subfolder',section).length>=9?2:1);
+ function arrangeColumns(){
+  const slots=[0,0], sections=[[],[]];
+  let visible=0;
+  groups.forEach((section,i)=>{
+   const side=narrow.matches||slots[0]<=slots[1]?0:1;
+   sections[side].push(section);
+   if(!section.hidden){
+    slots[side]+=weights[i];
+    visible++;
+   }
+  });
+  list.classList.toggle('selected',visible===1);
+  columns.forEach((column,i)=>{
+   column.hidden=!slots[i];
+   const next=sections[i];
+   if(column.childElementCount!==next.length||next.some((el,j)=>column.children[j]!==el)){
+    column.replaceChildren(...next);
+   }
+  });
+ }
+ narrow.addEventListener('change',arrangeColumns);
  const rows=groups.map(section=>{
   const label=q('h2',section).textContent+' '+filters.find(b=>b.dataset.filter===section.id).textContent;
   const items=all('[data-search]',section).map(row=>{
@@ -200,7 +225,7 @@ if(field&&groups.length){
    section.hidden=!chosen||(!count&&!!field.value.trim());
    total+=count;
   }
-  q('.groups').classList.toggle('selected',groups.filter(el=>!el.hidden).length===1);
+  arrangeColumns();
   q('#empty').hidden=total!==0||!field.value.trim();
   q('.count').textContent=field.value.trim()||group!=='all'?t(total+' 项',total+(total===1?' result':' results')):t(groups.length+' 个分类',groups.length+(groups.length===1?' topic':' topics'));
  }
